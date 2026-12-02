@@ -286,6 +286,14 @@ function quizSyncPlugin() {
 export default defineConfig({
   plugins: [react(), quizSyncPlugin()],
   assetsInclude: ['**/*.glb', '**/*.gltf'],
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(process.cwd(), 'index.html'),
+        register: path.resolve(process.cwd(), 'register.html'),
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,
