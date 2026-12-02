@@ -16,6 +16,7 @@ import MemberDetail from './pages/MemberDetail';
 import Legends from './pages/Legends';
 import Treasure from './pages/Treasure';
 import QuantumQuiz from './pages/QuantumQuiz';
+import Register from './pages/Register';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import './App.css';
 
@@ -153,6 +154,8 @@ function App() {
         <Route path="/quiz/:roomId" element={<QuantumQuiz />} />
         <Route path="/quantum-quiz" element={<QuantumQuiz />} />
         <Route path="/quantum-quiz/:roomId" element={<QuantumQuiz />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/register.html" element={<Register />} />
       </Routes>
     </Router>
   );
