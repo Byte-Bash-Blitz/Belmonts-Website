@@ -341,7 +341,11 @@
             padding: 9px 14px;
             font-size: 12px;
             letter-spacing: .14em;
-            width: auto
+            width: auto;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center
         }
 
         .sheet-wrap {
@@ -735,6 +739,7 @@
             <div class="sheet-head">
                 <h3 id="sheetTitle">SHOWCASE REGISTRATIONS</h3>
                 <div class="sheet-actions">
+                    <a class="btn" id="openGoogleSheet" href="https://docs.google.com/spreadsheets/d/1A7kBiUj0nUuBIuubOgvp6gSrz2XGtLf4hVetSUs0rjM/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">OPEN GOOGLE SHEET</a>
                     <button class="btn" id="refreshSheet" type="button">REFRESH</button>
                     <button class="btn" id="exportCsv" type="button">DOWNLOAD EXCEL (.CSV)</button>
                     <button class="btn ghost" id="closeSheet" type="button">CLOSE</button>
@@ -749,6 +754,7 @@
         (function () {
             // Paste your deployed Google Apps Script Web App URL (from google-apps-script.gs) below:
             var GOOGLE_SCRIPT_URL = '';
+            var GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1A7kBiUj0nUuBIuubOgvp6gSrz2XGtLf4hVetSUs0rjM/edit?gid=0#gid=0';
             var STORAGE_KEY = 'belmonts_showcase_registrations_v1';
 
             var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, slot = '', currentSheetRows = [];
@@ -1004,6 +1010,7 @@
             $('again').onclick = function () { $('name').value = ''; $('clan').value = 'The Belmonts'; $('title').value = ''; $('git').value = ''; $('mate').value = ''; $('join').checked = false; $('e2').textContent = ''; $('syncStatus').textContent = ''; slot = '';[].forEach.call(box.children, function (c) { c.classList.remove('sel') }); go(0) };
             $('openSheetTop').onclick = openSheetModal;
             $('openSheetDone').onclick = openSheetModal;
+            $('openGoogleSheet').href = GOOGLE_SHEET_URL;
             $('refreshSheet').onclick = fetchAndShowSheet;
             $('exportCsv').onclick = downloadExcelCsv;
             $('closeSheet').onclick = closeSheetModal;
