@@ -4,6 +4,7 @@ import {
   MAX_PER_SLOT,
   STORAGE_KEY,
 } from '../config/registerConfig';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import './Register.css';
 
 const SHOWCASE_DATES = ['December 19', 'December 20'];
@@ -31,6 +32,28 @@ function formatLocalTime(d) {
 function isSheetConfigured() {
   const url = (GOOGLE_SCRIPT_URL || '').trim();
   return Boolean(url && /^https?:\/\/.+/i.test(url) && !url.includes('PASTE_'));
+}
+
+function isRemoteConfigured() {
+  return Boolean((isSupabaseConfigured && supabase) || isSheetConfigured());
+}
+
+function normalizeCounts(rawCounts) {
+  const counts = {};
+  if (Array.isArray(rawCounts)) {
+    rawCounts.forEach((row) => {
+      if (row && row.slot) {
+        counts[row.slot] = Number(row.booked_count) || 0;
+      }
+    });
+    return counts;
+  }
+  if (rawCounts && typeof rawCounts === 'object') {
+    Object.keys(rawCounts).forEach((key) => {
+      counts[key] = Number(rawCounts[key]) || 0;
+    });
+  }
+  return counts;
 }
 
 function loadLocalSlotCounts() {
@@ -77,7 +100,7 @@ export default function Register() {
   const [joined, setJoined] = useState(false);
 
   const [slotCounts, setSlotCounts] = useState(() =>
-    isSheetConfigured() ? {} : loadLocalSlotCounts()
+    isRemoteConfigured() ? {} : loadLocalSlotCounts()
   );
   const [slotLimit, setSlotLimit] = useState(MAX_PER_SLOT);
 
@@ -92,6 +115,18 @@ export default function Register() {
   const slotTimerRef = useRef(null);
 
   const fetchRemoteCounts = useCallback(async () => {
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase.rpc('get_showcase_slot_counts');
+        if (!error && Array.isArray(data)) {
+          setSlotCounts(normalizeCounts(data));
+        }
+      } catch {
+        // keep existing counts if network request fails
+      }
+      return;
+    }
+
     if (!isSheetConfigured()) return;
     try {
       const res = await fetch(GOOGLE_SCRIPT_URL.trim(), {
@@ -101,7 +136,7 @@ export default function Register() {
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.ok && data.counts && typeof data.counts === 'object') {
-        setSlotCounts(data.counts);
+        setSlotCounts(normalizeCounts(data.counts));
         if (typeof data.limit === 'number' && data.limit > 0) {
           setSlotLimit(data.limit);
         }
@@ -128,13 +163,26 @@ export default function Register() {
   }, []);
 
   useEffect(() => {
-    if (!isSheetConfigured()) return undefined;
     let active = true;
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .rpc('get_showcase_slot_counts')
+        .then(({ data, error }) => {
+          if (!active || error || !Array.isArray(data)) return;
+          setSlotCounts(normalizeCounts(data));
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }
+
+    if (!isSheetConfigured()) return undefined;
     fetch(GOOGLE_SCRIPT_URL.trim(), { method: 'GET', redirect: 'follow' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data || !data.ok || !data.counts) return;
-        setSlotCounts(data.counts);
+        setSlotCounts(normalizeCounts(data.counts));
         if (typeof data.limit === 'number' && data.limit > 0) {
           setSlotLimit(data.limit);
         }
@@ -160,7 +208,7 @@ export default function Register() {
       return;
     }
     setErr0('');
-    if (isSheetConfigured()) {
+    if (isRemoteConfigured()) {
       fetchRemoteCounts();
     } else {
       setSlotCounts(loadLocalSlotCounts());
@@ -187,7 +235,7 @@ export default function Register() {
     }
     const key = `${selectedDate} · ${timeSlot}`;
     if ((slotCounts[key] || 0) >= slotLimit) {
-      setErr1('This slot is full (8/8). Please pick another slot.');
+      setErr1(`This slot is full (${slotLimit}/${slotLimit}). Please pick another slot.`);
       return;
     }
     setSelectedTime(timeSlot);
@@ -234,6 +282,58 @@ export default function Register() {
       joined: 'Yes',
     };
 
+    if (isSupabaseConfigured && supabase) {
+      setSubmitting(true);
+      try {
+        const { data, error } = await supabase.rpc('register_showcase_slot', {
+          p_name: entry.name,
+          p_clan: entry.clan,
+          p_event_date: entry.date,
+          p_time_slot: entry.timeSlot,
+          p_teammate: entry.teammate,
+          p_project_title: entry.title,
+          p_git_url: entry.git,
+        });
+        if (error) {
+          throw new Error(error.message || 'Supabase registration failed');
+        }
+        if (data && data.full) {
+          if (data.counts) {
+            setSlotCounts(normalizeCounts(data.counts));
+          } else {
+            fetchRemoteCounts();
+          }
+          setSelectedTime('');
+          setErr1(`That slot is full (${slotLimit}/${slotLimit}). Please pick another slot.`);
+          setSlide(1);
+          return;
+        }
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || 'Registration failed');
+        }
+        if (data.counts) {
+          setSlotCounts(normalizeCounts(data.counts));
+        }
+        if (isSheetConfigured()) {
+          fetch(GOOGLE_SCRIPT_URL.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(entry),
+            redirect: 'follow',
+          }).catch(() => {});
+        }
+        saveLocalRow(entry);
+        setSubmittedEntry(entry);
+        setSlide(3);
+      } catch (err) {
+        console.error('Supabase registration failed:', err);
+        setErr2('Could not save registration. Check your connection and try again.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (!isSheetConfigured()) {
       const localCounts = loadLocalSlotCounts();
       if ((localCounts[slotKey] || 0) >= slotLimit) {
@@ -264,7 +364,7 @@ export default function Register() {
       const data = await res.json();
       if (data && data.full) {
         if (data.counts && typeof data.counts === 'object') {
-          setSlotCounts(data.counts);
+          setSlotCounts(normalizeCounts(data.counts));
         } else {
           fetchRemoteCounts();
         }
@@ -280,7 +380,7 @@ export default function Register() {
         entry.timestamp = data.timestamp;
       }
       if (data.counts && typeof data.counts === 'object') {
-        setSlotCounts(data.counts);
+        setSlotCounts(normalizeCounts(data.counts));
       }
       saveLocalRow(entry);
       setSubmittedEntry(entry);
@@ -305,7 +405,7 @@ export default function Register() {
     setErr1('');
     setErr2('');
     setSubmittedEntry(null);
-    if (isSheetConfigured()) {
+    if (isRemoteConfigured()) {
       fetchRemoteCounts();
     } else {
       setSlotCounts(loadLocalSlotCounts());
@@ -511,7 +611,7 @@ export default function Register() {
               className="reg-btn ghost"
               type="button"
               onClick={() => {
-                if (isSheetConfigured()) {
+                if (isRemoteConfigured()) {
                   fetchRemoteCounts();
                 } else {
                   setSlotCounts(loadLocalSlotCounts());
