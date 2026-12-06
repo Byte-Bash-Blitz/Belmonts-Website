@@ -70,13 +70,13 @@
   z-index: 2;
 }
 
-/* PLACEHOLDER: replace the gradient below with your url(data:image/jpeg;base64,...) image */
 .register-page .reg-intro .intro-panel {
   flex: 1;
   position: relative;
   overflow: hidden;
-  background-image: radial-gradient(ellipse at 50% 40%, #6b5736 0%, #2a2117 55%, #0b0907 100%);
+  background-color: #14100a;
   background-size: cover;
+  background-repeat: no-repeat;
   filter: brightness(0) contrast(1.2);
   opacity: 0;
   transform: translateY(40px) scale(1.06);
@@ -84,16 +84,19 @@
 }
 
 .register-page .reg-intro .intro-panel:nth-child(1) {
-  background-position: 24% 50%;
+  background-image: url('../assets/intro/vanguard.jpg');
+  background-position: 50% 60%;
 }
 
 .register-page .reg-intro .intro-panel:nth-child(2) {
-  background-position: 50% 50%;
+  background-image: url('../assets/intro/hunter.jpg');
+  background-position: 50% 28%;
   border-inline: 1px solid #c9a15b33;
 }
 
 .register-page .reg-intro .intro-panel:nth-child(3) {
-  background-position: 80% 50%;
+  background-image: url('../assets/intro/shadow.jpg');
+  background-position: 50% 30%;
 }
 
 .register-page .reg-intro .intro-panel.on {
@@ -281,7 +284,15 @@
     background-size: cover;
   }
   .register-page .reg-intro .intro-panel:nth-child(1) {
-    background-position: 24% 30%;
+    background-position: 50% 62%;
+  }
+  .register-page .reg-intro .intro-panel:nth-child(2) {
+    background-position: 50% 26%;
+    border-inline: none;
+    border-block: 1px solid #c9a15b33;
+  }
+  .register-page .reg-intro .intro-panel:nth-child(3) {
+    background-position: 50% 24%;
   }
   .register-page .reg-intro .intro-cap {
     bottom: 8%;
