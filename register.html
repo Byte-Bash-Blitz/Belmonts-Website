@@ -68,7 +68,7 @@
             display: flex;
             overflow-y: auto;
             overflow-x: hidden;
-            padding: 60px 20px 64px;
+            padding: 20px 20px 64px;
             -webkit-overflow-scrolling: touch
         }
 
@@ -170,7 +170,8 @@
             right: -7px
         }
 
-        label.f {
+        label.f,
+        .group-label {
             display: block;
             text-align: left;
             font-family: Cinzel, serif;
@@ -178,6 +179,10 @@
             font-size: 13px;
             color: var(--gold);
             margin: 16px 0 6px
+        }
+
+        .group-label:first-child {
+            margin-top: 2px
         }
 
         input[type=text],
@@ -195,6 +200,7 @@
         input:focus-visible,
         button:focus-visible,
         .slot:focus-visible,
+        .date-btn:focus-visible,
         .pledge:focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px
@@ -244,172 +250,43 @@
             margin-right: 8px
         }
 
-        .sync-note {
-            margin-top: 14px;
-            font-size: 16px;
-            letter-spacing: .04em;
-            color: var(--mist);
-            text-align: center
+        .dates {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 8px 0 18px
         }
 
-        .sync-note.ok {
-            color: #b8d38d
-        }
-
-        .sync-note.warn {
-            color: var(--gold)
-        }
-
-        .sheet-trigger {
-            position: fixed;
-            top: calc(16px + env(safe-area-inset-top, 0px));
-            right: 16px;
-            z-index: 4;
+        .date-btn {
             font-family: Cinzel, serif;
             font-weight: 700;
-            font-size: 12px;
-            letter-spacing: .16em;
-            color: var(--gold);
-            background: rgba(28, 23, 16, .88);
+            font-size: 14px;
+            letter-spacing: .1em;
+            color: var(--parch);
+            background: rgba(0, 0, 0, .35);
             border: 1px solid var(--gold-d);
-            border-radius: 3px;
-            padding: 9px 14px;
+            padding: 14px 10px;
             cursor: pointer;
+            border-radius: 3px;
             transition: .2s
         }
 
-        .sheet-trigger:hover {
+        .date-btn:hover {
             border-color: var(--gold);
-            box-shadow: 0 0 14px rgba(211, 168, 95, .25)
+            color: var(--gold)
         }
 
-        .sheet-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 20;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-            background: rgba(12, 9, 5, .86);
-            backdrop-filter: blur(4px)
-        }
-
-        .sheet-modal.on {
-            display: flex
-        }
-
-        .sheet-card {
-            width: min(980px, 100%);
-            max-height: 86vh;
-            display: flex;
-            flex-direction: column;
-            text-align: left
-        }
-
-        .sheet-head {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 10px
-        }
-
-        .sheet-head h3 {
-            font-family: Cinzel, serif;
-            font-size: 20px;
-            letter-spacing: .12em;
-            color: var(--gold);
-            margin: 0
-        }
-
-        .sheet-meta {
-            font-size: 16px;
-            color: var(--mist);
-            margin-bottom: 12px
-        }
-
-        .sheet-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px
-        }
-
-        .sheet-actions .btn {
-            margin-top: 0;
-            padding: 9px 14px;
-            font-size: 12px;
-            letter-spacing: .14em;
-            width: auto;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center
-        }
-
-        .sheet-wrap {
-            overflow: auto;
-            border: 1px solid var(--gold-d);
-            border-radius: 3px;
-            background: rgba(0, 0, 0, .3);
-            flex: 1;
-            min-height: 140px
-        }
-
-        table.sheet-tbl {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 17px;
-            min-width: 720px
-        }
-
-        table.sheet-tbl th,
-        table.sheet-tbl td {
-            padding: 10px 12px;
-            border-bottom: 1px solid rgba(138, 106, 51, .35);
-            border-right: 1px solid rgba(138, 106, 51, .2);
-            text-align: left;
-            vertical-align: top
-        }
-
-        table.sheet-tbl th:last-child,
-        table.sheet-tbl td:last-child {
-            border-right: none
-        }
-
-        table.sheet-tbl th {
-            position: sticky;
-            top: 0;
-            background: #1c1710;
-            font-family: Cinzel, serif;
-            font-size: 12px;
-            letter-spacing: .12em;
-            color: var(--gold);
-            border-bottom: 1px solid var(--gold-d)
-        }
-
-        table.sheet-tbl tbody tr:hover {
-            background: rgba(211, 168, 95, .08)
-        }
-
-        table.sheet-tbl a {
-            color: var(--gold);
-            word-break: break-all
-        }
-
-        .sheet-empty {
-            padding: 28px 16px;
-            text-align: center;
-            color: var(--mist);
-            font-size: 18px
+        .date-btn.sel {
+            background: var(--gold);
+            color: var(--ink);
+            border-color: var(--gold)
         }
 
         .slots {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
             gap: 10px;
-            margin-top: 14px
+            margin-top: 8px
         }
 
         .slot {
@@ -567,7 +444,7 @@
 
         @media (max-width:560px) {
             .stage {
-                padding: 58px 14px 60px
+                padding: 16px 14px 60px
             }
 
             h1 {
@@ -600,7 +477,8 @@
                 gap: 8px
             }
 
-            .slot {
+            .slot,
+            .date-btn {
                 font-size: 13px;
                 padding: 12px 4px
             }
@@ -636,12 +514,6 @@
                 width: 70px;
                 height: 70px
             }
-
-            .sheet-actions .btn {
-                width: auto;
-                flex: 1 1 auto;
-                margin-top: 0
-            }
         }
 
         @media (prefers-reduced-motion:reduce) {
@@ -656,7 +528,6 @@
 </head>
 
 <body>
-    <button class="sheet-trigger" id="openSheetTop" type="button">VIEW SHEET</button>
     <div class="land"><svg viewBox="0 0 1200 400" preserveAspectRatio="none">
             <path d="M0 400V250l120-90 100 70 140-150 160 160 120-90 150 130 130-110 140 120 140-100v310z"
                 fill="#3a2f1d" />
@@ -682,8 +553,14 @@
 
         <section class="slide" data-i="1">
             <h2>CHOOSE YOUR HOUR</h2>
-            <p class="sub" style="margin:6px 0 4px">Showcase slots open from 10:00 AM to 10:00 PM</p>
+            <p class="sub" style="margin:6px 0 4px">December 19 &amp; December 20 · 7:00 PM to 10:00 PM</p>
             <div class="panel">
+                <div class="group-label">SELECT DATE</div>
+                <div class="dates" id="dates">
+                    <button class="date-btn" type="button" data-date="December 19">December 19</button>
+                    <button class="date-btn" type="button" data-date="December 20">December 20</button>
+                </div>
+                <div class="group-label">SELECT 30-MINUTE SLOT</div>
                 <div class="slots" id="slots"></div>
                 <div class="err" id="e1"></div>
                 <button class="btn ghost" data-back>BACK</button>
@@ -698,14 +575,8 @@
                 <label class="f" for="git">GIT URL</label>
                 <input id="git" type="url" placeholder="https://github.com/you/project" autocomplete="off">
                 <label class="f" for="mate">CHOOSE A TEAMMATE (OPTIONAL)</label>
-                <input id="mate" type="text" list="members" placeholder="Pick a clan member or leave empty"
+                <input id="mate" type="text" placeholder="Enter teammate name or leave empty"
                     autocomplete="off">
-                <datalist id="members">
-                    <option value="Dharshan J M">
-                    <option value="Jashwin">
-                    <option value="Linciya S">
-                    <option value="Muhammed Zarif">
-                </datalist>
                 <label class="pledge" for="join">
                     <input type="checkbox" id="join">
                     <span class="box"><svg viewBox="0 0 24 24">
@@ -726,43 +597,33 @@
             <p class="sub" style="margin:6px 0 4px">Forged in honor · Bound by legacy</p>
             <div class="panel">
                 <div class="sum" id="sum"></div>
-                <div class="sync-note" id="syncStatus"></div>
-                <button class="btn ghost" id="openSheetDone" type="button">VIEW EXCEL SHEET</button><button class="btn" id="again" type="button">BACK TO HOME</button>
+                <button class="btn" id="again" type="button">BACK TO HOME</button>
             </div>
         </section>
 
     </div>
     <div class="dots" id="dots"><b class="on"></b><b></b><b></b><b></b></div>
 
-    <div class="sheet-modal" id="sheetModal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-        <div class="panel sheet-card">
-            <div class="sheet-head">
-                <h3 id="sheetTitle">SHOWCASE REGISTRATIONS</h3>
-                <div class="sheet-actions">
-                    <a class="btn" id="openGoogleSheet" href="https://docs.google.com/spreadsheets/d/1A7kBiUj0nUuBIuubOgvp6gSrz2XGtLf4hVetSUs0rjM/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">OPEN GOOGLE SHEET</a>
-                    <button class="btn" id="refreshSheet" type="button">REFRESH</button>
-                    <button class="btn" id="exportCsv" type="button">DOWNLOAD EXCEL (.CSV)</button>
-                    <button class="btn ghost" id="closeSheet" type="button">CLOSE</button>
-                </div>
-            </div>
-            <div class="sheet-meta" id="sheetMeta"></div>
-            <div class="sheet-wrap" id="sheetWrap"></div>
-        </div>
-    </div>
-
     <script>
         (function () {
             // Paste your deployed Google Apps Script Web App URL (from google-apps-script.gs) below:
             var GOOGLE_SCRIPT_URL = '';
-            var GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1A7kBiUj0nUuBIuubOgvp6gSrz2XGtLf4hVetSUs0rjM/edit?gid=0#gid=0';
             var STORAGE_KEY = 'belmonts_showcase_registrations_v1';
 
-            var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, slot = '', currentSheetRows = [];
+            var TIME_SLOTS = [
+                '7:00 PM – 7:30 PM',
+                '7:30 PM – 8:00 PM',
+                '8:00 PM – 8:30 PM',
+                '8:30 PM – 9:00 PM',
+                '9:00 PM – 9:30 PM',
+                '9:30 PM – 10:00 PM'
+            ];
+
+            var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, selectedDate = '', selectedTime = '', slotTimer = null;
             function go(i) {
                 cur = i; S.forEach(function (s, k) { s.classList.toggle('on', k === i) }); D.forEach(function (d, k) { d.classList.toggle('on', k <= i) });
                 var f = S[i].querySelector('input'); if (f && i !== 1) setTimeout(function () { f.focus() }, 350)
             }
-            function fmt(h) { var s = h >= 12 ? 'PM' : 'AM', x = h % 12 || 12; return x + ':00 ' + s }
             function pad2(n) { return n < 10 ? '0' + n : String(n) }
             function formatLocalTime(d) {
                 return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
@@ -772,18 +633,11 @@
                 var u = (GOOGLE_SCRIPT_URL || '').trim();
                 return Boolean(u && /^https?:\/\/.+/i.test(u) && u.indexOf('PASTE_') === -1);
             }
-            function loadLocalRows() {
+            function saveLocalRow(entry) {
                 try {
                     var raw = localStorage.getItem(STORAGE_KEY);
                     var parsed = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(parsed) ? parsed : [];
-                } catch (err) {
-                    return [];
-                }
-            }
-            function saveLocalRow(entry) {
-                try {
-                    var rows = loadLocalRows();
+                    var rows = Array.isArray(parsed) ? parsed : [];
                     rows.push(entry);
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
                 } catch (err) {
@@ -794,150 +648,54 @@
                 var rows = [
                     ['NAME', entry.name],
                     ['CLAN', entry.clan],
-                    ['TIME SLOT', entry.slot],
+                    ['DATE', entry.date],
+                    ['TIME SLOT', entry.timeSlot],
                     ['PROJECT', entry.title],
                     ['GIT URL', entry.git]
                 ];
-                if (entry.teammate) rows.splice(3, 0, ['TEAMMATE', entry.teammate]);
+                if (entry.teammate) rows.splice(4, 0, ['TEAMMATE', entry.teammate]);
                 var sum = $('sum'); sum.innerHTML = '';
                 rows.forEach(function (r) { var d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = r[0]; b.textContent = r[1]; d.appendChild(a); d.appendChild(b); sum.appendChild(d) });
             }
-            function renderSheetTable(rows) {
-                currentSheetRows = rows.slice();
-                var wrap = $('sheetWrap');
-                wrap.innerHTML = '';
-                if (!rows.length) {
-                    var empty = document.createElement('div');
-                    empty.className = 'sheet-empty';
-                    empty.textContent = 'No registrations recorded yet.';
-                    wrap.appendChild(empty);
-                    return;
-                }
-                var tbl = document.createElement('table');
-                tbl.className = 'sheet-tbl';
-                var thead = document.createElement('thead');
-                var htr = document.createElement('tr');
-                ['#', 'TIME', 'NAME', 'CLAN', 'TIME SLOT', 'TEAMMATE', 'PROJECT', 'GIT URL'].forEach(function (label) {
-                    var th = document.createElement('th');
-                    th.textContent = label;
-                    htr.appendChild(th);
-                });
-                thead.appendChild(htr);
-                tbl.appendChild(thead);
 
-                var tbody = document.createElement('tbody');
-                rows.forEach(function (r, idx) {
-                    var tr = document.createElement('tr');
-                    var cells = [
-                        String(idx + 1),
-                        r.timestamp || '',
-                        r.name || '',
-                        r.clan || '',
-                        r.slot || '',
-                        r.teammate || '—',
-                        r.title || ''
-                    ];
-                    cells.forEach(function (val) {
-                        var td = document.createElement('td');
-                        td.textContent = val;
-                        tr.appendChild(td);
-                    });
-                    var gitTd = document.createElement('td');
-                    if (r.git && /^https?:\/\//i.test(r.git)) {
-                        var a = document.createElement('a');
-                        a.href = r.git;
-                        a.target = '_blank';
-                        a.rel = 'noopener noreferrer';
-                        a.textContent = r.git;
-                        gitTd.appendChild(a);
-                    } else {
-                        gitTd.textContent = r.git || '';
-                    }
-                    tr.appendChild(gitTd);
-                    tbody.appendChild(tr);
-                });
-                tbl.appendChild(tbody);
-                wrap.appendChild(tbl);
-            }
-            function fetchAndShowSheet() {
-                var meta = $('sheetMeta');
-                var wrap = $('sheetWrap');
-                if (isSheetConfigured()) {
-                    meta.textContent = 'Loading live registrations from Google Sheet...';
-                    wrap.innerHTML = '';
-                    fetch(GOOGLE_SCRIPT_URL.trim(), { method: 'GET', redirect: 'follow' })
-                        .then(function (res) {
-                            if (!res.ok) throw new Error('HTTP ' + res.status);
-                            return res.json();
-                        })
-                        .then(function (data) {
-                            if (!data || !data.ok || !Array.isArray(data.rows)) {
-                                throw new Error((data && data.error) || 'Invalid sheet response');
-                            }
-                            meta.textContent = data.rows.length + ' registration(s) · Synced with live Google Sheet';
-                            renderSheetTable(data.rows);
-                        })
-                        .catch(function () {
-                            var localRows = loadLocalRows();
-                            meta.textContent = 'Could not reach Google Sheet — showing ' + localRows.length + ' registration(s) saved in this browser.';
-                            renderSheetTable(localRows);
-                        });
-                } else {
-                    var localRows = loadLocalRows();
-                    meta.textContent = localRows.length + ' registration(s) · Saved in this browser (paste GOOGLE_SCRIPT_URL in register.html for live Google Sheet sync)';
-                    renderSheetTable(localRows);
-                }
-            }
-            function openSheetModal() {
-                $('sheetModal').classList.add('on');
-                fetchAndShowSheet();
-            }
-            function closeSheetModal() {
-                $('sheetModal').classList.remove('on');
-            }
-            function csvCell(val) {
-                var str = String(val == null ? '' : val);
-                if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
-                return '"' + str.replace(/"/g, '""') + '"';
-            }
-            function downloadExcelCsv() {
-                var rows = currentSheetRows.length ? currentSheetRows : loadLocalRows();
-                var lines = [
-                    ['Timestamp', 'Name', 'Clan', 'Time Slot', 'Teammate', 'Project Title', 'Git URL', 'Joined Showcase'].map(csvCell).join(',')
-                ];
-                rows.forEach(function (r) {
-                    lines.push([
-                        r.timestamp || '',
-                        r.name || '',
-                        r.clan || '',
-                        r.slot || '',
-                        r.teammate || '',
-                        r.title || '',
-                        r.git || '',
-                        r.joined || 'Yes'
-                    ].map(csvCell).join(','));
-                });
-                var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-                var url = URL.createObjectURL(blob);
-                var link = document.createElement('a');
-                link.href = url;
-                link.download = 'belmonts-showcase-registrations.csv';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-            }
-
-            var box = document.getElementById('slots');
-            for (var h = 10; h < 22; h++) {
-                (function (h) {
-                    var b = document.createElement('button'); b.className = 'slot'; b.type = 'button'; b.textContent = fmt(h) + ' – ' + fmt(h + 1);
-                    b.style.animationDelay = (h - 10) * 70 + 'ms';
-                    b.onclick = function () { slot = b.textContent;[].forEach.call(box.children, function (c) { c.classList.remove('sel') }); b.classList.add('sel'); document.getElementById('e1').textContent = ''; setTimeout(function () { go(2) }, 450) };
-                    box.appendChild(b)
-                })(h)
-            }
             var $ = function (id) { return document.getElementById(id) };
+            var dateBtns = [].slice.call(document.querySelectorAll('#dates .date-btn'));
+            var box = $('slots');
+
+            dateBtns.forEach(function (btn) {
+                btn.onclick = function () {
+                    var d = btn.getAttribute('data-date');
+                    if (selectedDate !== d) {
+                        selectedTime = '';
+                        [].forEach.call(box.children, function (c) { c.classList.remove('sel') });
+                    }
+                    selectedDate = d;
+                    dateBtns.forEach(function (other) { other.classList.toggle('sel', other === btn); });
+                    $('e1').textContent = '';
+                };
+            });
+
+            TIME_SLOTS.forEach(function (label, idx) {
+                var b = document.createElement('button');
+                b.className = 'slot';
+                b.type = 'button';
+                b.textContent = label;
+                b.style.animationDelay = idx * 70 + 'ms';
+                b.onclick = function () {
+                    if (!selectedDate) {
+                        $('e1').textContent = 'Choose a date (December 19 or December 20) first.';
+                        return;
+                    }
+                    selectedTime = label;
+                    [].forEach.call(box.children, function (c) { c.classList.remove('sel') });
+                    b.classList.add('sel');
+                    $('e1').textContent = '';
+                    if (slotTimer) clearTimeout(slotTimer);
+                    slotTimer = setTimeout(function () { go(2) }, 450);
+                };
+                box.appendChild(b);
+            });
+
             function next0() {
                 var n = $('name').value.trim(), c = $('clan').value.trim();
                 if (!n || !c) { $('e0').textContent = 'Enter your name and clan to proceed.'; return }
@@ -948,7 +706,7 @@
             [].forEach.call(document.querySelectorAll('[data-back]'), function (b) { b.onclick = function () { go(cur - 1) } });
             $('n2').onclick = function () {
                 var btn = $('n2'), t = $('title').value.trim(), g = $('git').value.trim(), e = $('e2');
-                if (!slot) { e.textContent = 'Pick a time slot first.'; return }
+                if (!selectedDate || !selectedTime) { e.textContent = 'Pick a date and time slot first.'; return }
                 if (!t) { e.textContent = 'Add your project title.'; return }
                 if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(g)) { e.textContent = 'Enter a valid Git URL starting with https://'; return }
                 if (!$('join').checked) { e.textContent = 'Tick the box to join the showcase.'; return }
@@ -958,19 +716,18 @@
                     timestamp: formatLocalTime(new Date()),
                     name: $('name').value.trim(),
                     clan: $('clan').value.trim(),
-                    slot: slot,
+                    date: selectedDate,
+                    timeSlot: selectedTime,
+                    slot: selectedDate + ' · ' + selectedTime,
                     teammate: $('mate').value.trim(),
                     title: t,
                     git: g,
                     joined: 'Yes'
                 };
 
-                var statusEl = $('syncStatus');
                 if (!isSheetConfigured()) {
                     saveLocalRow(entry);
                     renderSummary(entry);
-                    statusEl.className = 'sync-note warn';
-                    statusEl.textContent = 'Saved in this browser. Add your Google Apps Script URL in register.html to sync live to Google Sheets.';
                     go(3);
                     return;
                 }
@@ -994,8 +751,6 @@
                         if (data.timestamp) entry.timestamp = data.timestamp;
                         saveLocalRow(entry);
                         renderSummary(entry);
-                        statusEl.className = 'sync-note ok';
-                        statusEl.textContent = 'Synced to Google Sheet (Row ' + data.row + ').';
                         go(3);
                     })
                     .catch(function (err) {
@@ -1007,15 +762,21 @@
                         btn.textContent = 'SEAL MY PLACE';
                     });
             };
-            $('again').onclick = function () { $('name').value = ''; $('clan').value = 'The Belmonts'; $('title').value = ''; $('git').value = ''; $('mate').value = ''; $('join').checked = false; $('e2').textContent = ''; $('syncStatus').textContent = ''; slot = '';[].forEach.call(box.children, function (c) { c.classList.remove('sel') }); go(0) };
-            $('openSheetTop').onclick = openSheetModal;
-            $('openSheetDone').onclick = openSheetModal;
-            $('openGoogleSheet').href = GOOGLE_SHEET_URL;
-            $('refreshSheet').onclick = fetchAndShowSheet;
-            $('exportCsv').onclick = downloadExcelCsv;
-            $('closeSheet').onclick = closeSheetModal;
-            $('sheetModal').onclick = function (e) { if (e.target === $('sheetModal')) closeSheetModal(); };
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('sheetModal').classList.contains('on')) closeSheetModal(); });
+            $('again').onclick = function () {
+                $('name').value = '';
+                $('clan').value = 'The Belmonts';
+                $('title').value = '';
+                $('git').value = '';
+                $('mate').value = '';
+                $('join').checked = false;
+                $('e1').textContent = '';
+                $('e2').textContent = '';
+                selectedDate = '';
+                selectedTime = '';
+                dateBtns.forEach(function (b) { b.classList.remove('sel'); });
+                [].forEach.call(box.children, function (c) { c.classList.remove('sel'); });
+                go(0);
+            };
         })();
     </script>
 </body>
