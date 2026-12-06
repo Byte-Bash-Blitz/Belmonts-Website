@@ -1,31 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GOOGLE_SCRIPT_URL,
-  GOOGLE_SHEET_URL,
+  MAX_PER_SLOT,
   STORAGE_KEY,
 } from '../config/registerConfig';
 import './Register.css';
 
-const TEAM_MEMBERS = [
-  'Dharshan J M',
-  'Jashwin',
-  'Linciya S',
-  'Muhammed Zarif',
+const SHOWCASE_DATES = ['December 19', 'December 20'];
+
+const TIME_SLOTS = [
+  '7:00 PM – 7:30 PM',
+  '7:30 PM – 8:00 PM',
+  '8:00 PM – 8:30 PM',
+  '8:30 PM – 9:00 PM',
+  '9:00 PM – 9:30 PM',
+  '9:30 PM – 10:00 PM',
 ];
-
-function formatHour(h) {
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const hour12 = h % 12 || 12;
-  return `${hour12}:00 ${suffix}`;
-}
-
-const TIME_SLOTS = Array.from({ length: 12 }, (_, idx) => {
-  const h = 10 + idx;
-  return {
-    label: `${formatHour(h)} – ${formatHour(h + 1)}`,
-    delayMs: idx * 70,
-  };
-});
 
 function pad2(n) {
   return n < 10 ? `0${n}` : String(n);
@@ -43,19 +33,31 @@ function isSheetConfigured() {
   return Boolean(url && /^https?:\/\/.+/i.test(url) && !url.includes('PASTE_'));
 }
 
-function loadLocalRows() {
+function loadLocalSlotCounts() {
+  const counts = {};
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return counts;
+    parsed.forEach((row) => {
+      const key =
+        (row && row.slot) ||
+        (row && row.date && row.timeSlot ? `${row.date} · ${row.timeSlot}` : '');
+      if (key) {
+        counts[key] = (counts[key] || 0) + 1;
+      }
+    });
   } catch {
-    return [];
+    // ignore storage quota/private mode errors
   }
+  return counts;
 }
 
 function saveLocalRow(entry) {
   try {
-    const rows = loadLocalRows();
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const rows = Array.isArray(parsed) ? parsed : [];
     rows.push(entry);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
   } catch {
@@ -63,39 +65,51 @@ function saveLocalRow(entry) {
   }
 }
 
-function csvCell(val) {
-  let str = String(val == null ? '' : val);
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  return `"${str.replace(/"/g, '""')}"`;
-}
-
 export default function Register() {
   const [slide, setSlide] = useState(0);
   const [name, setName] = useState('');
   const [clan, setClan] = useState('The Belmonts');
-  const [slot, setSlot] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedTime, setSelectedTime] = useState('');
   const [title, setTitle] = useState('');
   const [git, setGit] = useState('');
   const [mate, setMate] = useState('');
   const [joined, setJoined] = useState(false);
+
+  const [slotCounts, setSlotCounts] = useState(() =>
+    isSheetConfigured() ? {} : loadLocalSlotCounts()
+  );
+  const [slotLimit, setSlotLimit] = useState(MAX_PER_SLOT);
 
   const [err0, setErr0] = useState('');
   const [err1, setErr1] = useState('');
   const [err2, setErr2] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedEntry, setSubmittedEntry] = useState(null);
-  const [syncStatus, setSyncStatus] = useState({ tone: '', text: '' });
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [sheetRows, setSheetRows] = useState([]);
-  const [sheetMeta, setSheetMeta] = useState('');
-  const [sheetLoading, setSheetLoading] = useState(false);
 
   const nameRef = useRef(null);
   const titleRef = useRef(null);
   const slotTimerRef = useRef(null);
+
+  const fetchRemoteCounts = useCallback(async () => {
+    if (!isSheetConfigured()) return;
+    try {
+      const res = await fetch(GOOGLE_SCRIPT_URL.trim(), {
+        method: 'GET',
+        redirect: 'follow',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && data.counts && typeof data.counts === 'object') {
+        setSlotCounts(data.counts);
+        if (typeof data.limit === 'number' && data.limit > 0) {
+          setSlotLimit(data.limit);
+        }
+      }
+    } catch {
+      // keep existing counts if network request fails
+    }
+  }, []);
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -114,6 +128,24 @@ export default function Register() {
   }, []);
 
   useEffect(() => {
+    if (!isSheetConfigured()) return undefined;
+    let active = true;
+    fetch(GOOGLE_SCRIPT_URL.trim(), { method: 'GET', redirect: 'follow' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || !data.ok || !data.counts) return;
+        setSlotCounts(data.counts);
+        if (typeof data.limit === 'number' && data.limit > 0) {
+          setSlotLimit(data.limit);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (slide !== 0 && slide !== 2) return undefined;
     const timer = setTimeout(() => {
       const target = slide === 0 ? nameRef.current : titleRef.current;
@@ -122,28 +154,43 @@ export default function Register() {
     return () => clearTimeout(timer);
   }, [slide]);
 
-  useEffect(() => {
-    if (!modalOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setModalOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen]);
-
   const handleStep0 = () => {
     if (!name.trim() || !clan.trim()) {
       setErr0('Enter your name and clan to proceed.');
       return;
     }
     setErr0('');
+    if (isSheetConfigured()) {
+      fetchRemoteCounts();
+    } else {
+      setSlotCounts(loadLocalSlotCounts());
+    }
     setSlide(1);
   };
 
-  const handleSelectSlot = (selectedSlot) => {
-    setSlot(selectedSlot);
+  const handleSelectDate = (date) => {
+    const dateFull = TIME_SLOTS.every(
+      (timeSlot) => (slotCounts[`${date} · ${timeSlot}`] || 0) >= slotLimit
+    );
+    if (dateFull) return;
+    setSelectedDate(date);
+    if (selectedDate !== date) {
+      setSelectedTime('');
+    }
+    setErr1('');
+  };
+
+  const handleSelectSlot = (timeSlot) => {
+    if (!selectedDate) {
+      setErr1('Choose a date (December 19 or December 20) first.');
+      return;
+    }
+    const key = `${selectedDate} · ${timeSlot}`;
+    if ((slotCounts[key] || 0) >= slotLimit) {
+      setErr1('This slot is full (8/8). Please pick another slot.');
+      return;
+    }
+    setSelectedTime(timeSlot);
     setErr1('');
     if (slotTimerRef.current) clearTimeout(slotTimerRef.current);
     slotTimerRef.current = setTimeout(() => {
@@ -155,8 +202,8 @@ export default function Register() {
     const cleanTitle = title.trim();
     const cleanGit = git.trim();
 
-    if (!slot) {
-      setErr2('Pick a time slot first.');
+    if (!selectedDate || !selectedTime) {
+      setErr2('Pick a date and time slot first.');
       return;
     }
     if (!cleanTitle) {
@@ -173,11 +220,14 @@ export default function Register() {
     }
     setErr2('');
 
+    const slotKey = `${selectedDate} · ${selectedTime}`;
     const entry = {
       timestamp: formatLocalTime(new Date()),
       name: name.trim(),
       clan: clan.trim(),
-      slot,
+      date: selectedDate,
+      timeSlot: selectedTime,
+      slot: slotKey,
       teammate: mate.trim(),
       title: cleanTitle,
       git: cleanGit,
@@ -185,12 +235,17 @@ export default function Register() {
     };
 
     if (!isSheetConfigured()) {
+      const localCounts = loadLocalSlotCounts();
+      if ((localCounts[slotKey] || 0) >= slotLimit) {
+        setSlotCounts(localCounts);
+        setSelectedTime('');
+        setErr1(`That slot is full (${slotLimit}/${slotLimit}). Please pick another slot.`);
+        setSlide(1);
+        return;
+      }
       saveLocalRow(entry);
+      setSlotCounts(loadLocalSlotCounts());
       setSubmittedEntry(entry);
-      setSyncStatus({
-        tone: 'warn',
-        text: 'Saved in this browser. Add your Google Apps Script URL in registerConfig.js to sync live to Google Sheets.',
-      });
       setSlide(3);
       return;
     }
@@ -207,18 +262,28 @@ export default function Register() {
         throw new Error(`HTTP ${res.status}`);
       }
       const data = await res.json();
+      if (data && data.full) {
+        if (data.counts && typeof data.counts === 'object') {
+          setSlotCounts(data.counts);
+        } else {
+          fetchRemoteCounts();
+        }
+        setSelectedTime('');
+        setErr1(`That slot is full (${slotLimit}/${slotLimit}). Please pick another slot.`);
+        setSlide(1);
+        return;
+      }
       if (!data || !data.ok) {
         throw new Error((data && data.error) || 'Sheet update failed');
       }
       if (data.timestamp) {
         entry.timestamp = data.timestamp;
       }
+      if (data.counts && typeof data.counts === 'object') {
+        setSlotCounts(data.counts);
+      }
       saveLocalRow(entry);
       setSubmittedEntry(entry);
-      setSyncStatus({
-        tone: 'ok',
-        text: `Synced to Google Sheet (Row ${data.row}).`,
-      });
       setSlide(3);
     } catch (err) {
       console.error('Google Sheet sync failed:', err);
@@ -231,110 +296,29 @@ export default function Register() {
   const handleReset = () => {
     setName('');
     setClan('The Belmonts');
-    setSlot('');
+    setSelectedDate('');
+    setSelectedTime('');
     setTitle('');
     setGit('');
     setMate('');
     setJoined(false);
+    setErr1('');
     setErr2('');
-    setSyncStatus({ tone: '', text: '' });
     setSubmittedEntry(null);
+    if (isSheetConfigured()) {
+      fetchRemoteCounts();
+    } else {
+      setSlotCounts(loadLocalSlotCounts());
+    }
     setSlide(0);
-  };
-
-  const fetchAndShowSheet = async () => {
-    if (!isSheetConfigured()) {
-      const localRows = loadLocalRows();
-      setSheetRows(localRows);
-      setSheetMeta(
-        `${localRows.length} registration(s) · Saved in this browser (paste GOOGLE_SCRIPT_URL in registerConfig.js for live Google Sheet sync)`
-      );
-      return;
-    }
-
-    setSheetLoading(true);
-    setSheetMeta('Loading live registrations from Google Sheet...');
-    setSheetRows([]);
-    try {
-      const res = await fetch(GOOGLE_SCRIPT_URL.trim(), {
-        method: 'GET',
-        redirect: 'follow',
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      if (!data || !data.ok || !Array.isArray(data.rows)) {
-        throw new Error((data && data.error) || 'Invalid sheet response');
-      }
-      setSheetRows(data.rows);
-      setSheetMeta(`${data.rows.length} registration(s) · Synced with live Google Sheet`);
-    } catch {
-      const localRows = loadLocalRows();
-      setSheetRows(localRows);
-      setSheetMeta(
-        `Could not reach Google Sheet — showing ${localRows.length} registration(s) saved in this browser.`
-      );
-    } finally {
-      setSheetLoading(false);
-    }
-  };
-
-  const openSheetModal = () => {
-    setModalOpen(true);
-    fetchAndShowSheet();
-  };
-
-  const downloadExcelCsv = () => {
-    const rows = sheetRows.length ? sheetRows : loadLocalRows();
-    const lines = [
-      [
-        'Timestamp',
-        'Name',
-        'Clan',
-        'Time Slot',
-        'Teammate',
-        'Project Title',
-        'Git URL',
-        'Joined Showcase',
-      ]
-        .map(csvCell)
-        .join(','),
-    ];
-    rows.forEach((r) => {
-      lines.push(
-        [
-          r.timestamp || '',
-          r.name || '',
-          r.clan || '',
-          r.slot || '',
-          r.teammate || '',
-          r.title || '',
-          r.git || '',
-          r.joined || 'Yes',
-        ]
-          .map(csvCell)
-          .join(',')
-      );
-    });
-    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'belmonts-showcase-registrations.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const summaryRows = submittedEntry
     ? [
         ['NAME', submittedEntry.name],
         ['CLAN', submittedEntry.clan],
-        ['TIME SLOT', submittedEntry.slot],
+        ['DATE', submittedEntry.date],
+        ['TIME SLOT', submittedEntry.timeSlot],
         ...(submittedEntry.teammate
           ? [['TEAMMATE', submittedEntry.teammate]]
           : []),
@@ -345,14 +329,6 @@ export default function Register() {
 
   return (
     <div className="register-page">
-      <button
-        className="reg-sheet-trigger"
-        type="button"
-        onClick={openSheetModal}
-      >
-        VIEW SHEET
-      </button>
-
       <div className="reg-land">
         <svg viewBox="0 0 1200 400" preserveAspectRatio="none">
           <path
@@ -416,21 +392,57 @@ export default function Register() {
         <section className={`reg-slide${slide === 1 ? ' on' : ''}`}>
           <h2>CHOOSE YOUR HOUR</h2>
           <p className="reg-sub compact">
-            Showcase slots open from 10:00 AM to 10:00 PM
+            December 19 &amp; December 20 · 7:00 PM to 10:00 PM
           </p>
           <div className="reg-panel">
+            <div className="reg-group-label">SELECT DATE</div>
+            <div className="reg-dates">
+              {SHOWCASE_DATES.map((date) => {
+                const isDateFull = TIME_SLOTS.every(
+                  (t) => (slotCounts[`${date} · ${t}`] || 0) >= slotLimit
+                );
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    disabled={isDateFull}
+                    className={`reg-date-btn${
+                      selectedDate === date ? ' sel' : ''
+                    }${isDateFull ? ' full' : ''}`}
+                    onClick={() => handleSelectDate(date)}
+                  >
+                    {date}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="reg-group-label">SELECT 30-MINUTE SLOT</div>
             <div className="reg-slots">
-              {TIME_SLOTS.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  className={`reg-slot${slot === item.label ? ' sel' : ''}`}
-                  style={{ animationDelay: `${item.delayMs}ms` }}
-                  onClick={() => handleSelectSlot(item.label)}
-                >
-                  {item.label}
-                </button>
-              ))}
+              {TIME_SLOTS.map((timeSlot, idx) => {
+                const key = selectedDate ? `${selectedDate} · ${timeSlot}` : '';
+                const used = key ? slotCounts[key] || 0 : 0;
+                const isFull = Boolean(selectedDate && used >= slotLimit);
+                const remaining = Math.max(0, slotLimit - used);
+                return (
+                  <button
+                    key={timeSlot}
+                    type="button"
+                    disabled={isFull}
+                    className={`reg-slot${
+                      selectedTime === timeSlot ? ' sel' : ''
+                    }${isFull ? ' full' : ''}`}
+                    style={{ animationDelay: `${idx * 70}ms` }}
+                    onClick={() => handleSelectSlot(timeSlot)}
+                  >
+                    <span className="reg-slot-time">{timeSlot}</span>
+                    {selectedDate && (
+                      <span className="reg-slot-meta">
+                        {isFull ? 'FULL' : `${remaining} left`}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
             <div className="reg-err">{err1}</div>
             <button
@@ -475,17 +487,11 @@ export default function Register() {
             <input
               id="reg-mate"
               type="text"
-              list="reg-members"
-              placeholder="Pick a clan member or leave empty"
+              placeholder="Enter teammate name or leave empty"
               autoComplete="off"
               value={mate}
               onChange={(e) => setMate(e.target.value)}
             />
-            <datalist id="reg-members">
-              {TEAM_MEMBERS.map((member) => (
-                <option key={member} value={member} />
-              ))}
-            </datalist>
             <label className="reg-pledge" htmlFor="reg-join">
               <input
                 type="checkbox"
@@ -504,7 +510,14 @@ export default function Register() {
             <button
               className="reg-btn ghost"
               type="button"
-              onClick={() => setSlide(1)}
+              onClick={() => {
+                if (isSheetConfigured()) {
+                  fetchRemoteCounts();
+                } else {
+                  setSlotCounts(loadLocalSlotCounts());
+                }
+                setSlide(1);
+              }}
             >
               BACK
             </button>
@@ -536,22 +549,6 @@ export default function Register() {
                 </div>
               ))}
             </div>
-            {syncStatus.text && (
-              <div
-                className={`reg-sync-note${
-                  syncStatus.tone ? ` ${syncStatus.tone}` : ''
-                }`}
-              >
-                {syncStatus.text}
-              </div>
-            )}
-            <button
-              className="reg-btn ghost"
-              type="button"
-              onClick={openSheetModal}
-            >
-              VIEW EXCEL SHEET
-            </button>
             <button className="reg-btn" type="button" onClick={handleReset}>
               BACK TO HOME
             </button>
@@ -564,107 +561,6 @@ export default function Register() {
           <b key={idx} className={idx <= slide ? 'on' : ''} />
         ))}
       </div>
-
-      {modalOpen && (
-        <div
-          className="reg-sheet-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reg-sheet-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
-        >
-          <div className="reg-panel reg-sheet-card">
-            <div className="reg-sheet-head">
-              <h3 id="reg-sheet-title">SHOWCASE REGISTRATIONS</h3>
-              <div className="reg-sheet-actions">
-                <a
-                  className="reg-btn"
-                  href={GOOGLE_SHEET_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  OPEN GOOGLE SHEET
-                </a>
-                <button
-                  className="reg-btn"
-                  type="button"
-                  disabled={sheetLoading}
-                  onClick={fetchAndShowSheet}
-                >
-                  {sheetLoading ? 'LOADING...' : 'REFRESH'}
-                </button>
-                <button
-                  className="reg-btn"
-                  type="button"
-                  onClick={downloadExcelCsv}
-                >
-                  DOWNLOAD EXCEL (.CSV)
-                </button>
-                <button
-                  className="reg-btn ghost"
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                >
-                  CLOSE
-                </button>
-              </div>
-            </div>
-            <div className="reg-sheet-meta">{sheetMeta}</div>
-            <div className="reg-sheet-wrap">
-              {sheetRows.length === 0 ? (
-                <div className="reg-sheet-empty">
-                  {sheetLoading
-                    ? 'Fetching registrations...'
-                    : 'No registrations recorded yet.'}
-                </div>
-              ) : (
-                <table className="reg-sheet-tbl">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>TIME</th>
-                      <th>NAME</th>
-                      <th>CLAN</th>
-                      <th>TIME SLOT</th>
-                      <th>TEAMMATE</th>
-                      <th>PROJECT</th>
-                      <th>GIT URL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sheetRows.map((row, idx) => (
-                      <tr key={`${row.timestamp}-${row.name}-${idx}`}>
-                        <td>{idx + 1}</td>
-                        <td>{row.timestamp || ''}</td>
-                        <td>{row.name || ''}</td>
-                        <td>{row.clan || ''}</td>
-                        <td>{row.slot || ''}</td>
-                        <td>{row.teammate || '—'}</td>
-                        <td>{row.title || ''}</td>
-                        <td>
-                          {row.git && /^https?:\/\//i.test(row.git) ? (
-                            <a
-                              href={row.git}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {row.git}
-                            </a>
-                          ) : (
-                            row.git || ''
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
