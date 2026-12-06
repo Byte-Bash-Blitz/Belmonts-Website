@@ -575,10 +575,291 @@
                 opacity: 1
             }
         }
+
+        /* Intro screen before Name entry */
+        #intro {
+            --intro-gold: #c9a15b;
+            --intro-cream: #e8dfcf;
+            --intro-bg: #0b0907;
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: var(--intro-bg);
+            overflow: hidden;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            color: var(--intro-cream)
+        }
+
+        #intro.hide {
+            display: none
+        }
+
+        #intro canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none
+        }
+
+        #intro .intro-fog {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(ellipse at 50% 100%, #4a3d2a55, transparent 60%), radial-gradient(ellipse at 50% 0%, #2a241a, transparent 70%)
+        }
+
+        #intro .intro-stage {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            z-index: 2
+        }
+
+        /* PLACEHOLDER: replace the gradient below with your url(data:image/jpeg;base64,...) image */
+        #intro .intro-panel {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background-image: radial-gradient(ellipse at 50% 40%, #6b5736 0%, #2a2117 55%, #0b0907 100%);
+            background-size: cover;
+            filter: brightness(0) contrast(1.2);
+            opacity: 0;
+            transform: translateY(40px) scale(1.06);
+            transition: all 1.6s cubic-bezier(.2, .7, .2, 1)
+        }
+
+        #intro .intro-panel:nth-child(1) {
+            background-position: 24% 50%
+        }
+
+        #intro .intro-panel:nth-child(2) {
+            background-position: 50% 50%;
+            border-inline: 1px solid #c9a15b33
+        }
+
+        #intro .intro-panel:nth-child(3) {
+            background-position: 80% 50%
+        }
+
+        #intro .intro-panel.on {
+            opacity: 1;
+            filter: brightness(.95) contrast(1.05) sepia(.25);
+            transform: none
+        }
+
+        #intro .intro-stage.final .intro-panel {
+            filter: brightness(.38) sepia(.35)
+        }
+
+        #intro .intro-panel::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, #0b0907 4%, transparent 45%, #0b090766)
+        }
+
+        #intro .intro-cap {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 12%;
+            text-align: center;
+            z-index: 3;
+            font-family: Cinzel, serif;
+            letter-spacing: .5em;
+            color: var(--intro-gold);
+            font-size: clamp(.7rem, 1.3vw, 1rem);
+            opacity: 0;
+            transition: opacity 1.2s .6s
+        }
+
+        #intro .intro-cap b {
+            display: block;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            margin-bottom: .4rem;
+            letter-spacing: .2em
+        }
+
+        #intro .intro-panel.on .intro-cap {
+            opacity: 1
+        }
+
+        #intro .intro-stage.final .intro-cap {
+            opacity: 0
+        }
+
+        #intro .intro-vig {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 40%, #000 100%)
+        }
+
+        #intro .intro-tag {
+            position: fixed;
+            z-index: 5;
+            top: 12%;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-style: italic;
+            letter-spacing: .35em;
+            color: var(--intro-gold);
+            font-size: clamp(.8rem, 1.6vw, 1.2rem);
+            opacity: 0;
+            transition: opacity 1.5s
+        }
+
+        #intro .intro-tag.on {
+            opacity: .85
+        }
+
+        #intro .intro-title {
+            position: fixed;
+            z-index: 5;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.8s;
+            padding: 1rem
+        }
+
+        #intro .intro-title.on {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        #intro .intro-title h1 {
+            font-family: Cinzel, serif;
+            font-weight: 700;
+            font-size: clamp(2.6rem, 9vw, 7.5rem);
+            line-height: 1.02;
+            letter-spacing: .08em;
+            color: var(--intro-cream);
+            text-shadow: 0 4px 30px #000, 0 0 40px #c9a15b44
+        }
+
+        #intro .intro-title p {
+            margin: 1.2rem 0 2.4rem;
+            font-style: italic;
+            letter-spacing: .45em;
+            color: var(--intro-gold);
+            font-size: clamp(.8rem, 1.8vw, 1.3rem)
+        }
+
+        #intro .intro-btn {
+            font-family: Cinzel, serif;
+            letter-spacing: .3em;
+            color: var(--intro-gold);
+            text-decoration: none;
+            border: 1px solid var(--intro-gold);
+            padding: 1rem 2.2rem;
+            background: #1c1710cc;
+            font-size: .95rem;
+            cursor: pointer;
+            transition: .3s;
+            position: relative
+        }
+
+        #intro .intro-btn:hover {
+            background: var(--intro-gold);
+            color: #14100a;
+            box-shadow: 0 0 30px #c9a15b66
+        }
+
+        #intro .intro-skip {
+            position: fixed;
+            z-index: 6;
+            right: max(1.2rem, env(safe-area-inset-right));
+            top: max(1.2rem, env(safe-area-inset-top));
+            background: none;
+            border: 1px solid #c9a15b55;
+            color: #c9a15bcc;
+            font-family: Cinzel, serif;
+            letter-spacing: .25em;
+            font-size: .7rem;
+            padding: .55rem 1rem;
+            cursor: pointer
+        }
+
+        #intro .intro-skip:hover {
+            border-color: var(--intro-gold);
+            color: var(--intro-gold)
+        }
+
+        #intro .intro-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            background: #fff;
+            opacity: 0;
+            pointer-events: none
+        }
+
+        #intro .intro-flash.go {
+            animation: introFl .5s
+        }
+
+        @keyframes introFl {
+            0% {
+                opacity: .35
+            }
+
+            100% {
+                opacity: 0
+            }
+        }
+
+        @media(max-width:700px) {
+            #intro .intro-stage {
+                flex-direction: column
+            }
+
+            #intro .intro-panel {
+                background-size: cover
+            }
+
+            #intro .intro-panel:nth-child(1) {
+                background-position: 24% 30%
+            }
+
+            #intro .intro-cap {
+                bottom: 8%
+            }
+
+            #intro .intro-cap b {
+                font-size: 1.5rem
+            }
+        }
     </style>
 </head>
 
 <body>
+    <div id="intro">
+        <div class="intro-fog"></div>
+        <canvas id="introCanvas"></canvas>
+        <button class="intro-skip" id="introSkip" type="button">SKIP ▸</button>
+        <div class="intro-tag" id="introTag">THREE BLOODLINES · ONE LEGACY</div>
+        <div class="intro-stage" id="introStage">
+            <div class="intro-panel"><div class="intro-cap"><b>I</b>THE VANGUARD</div></div>
+            <div class="intro-panel"><div class="intro-cap"><b>II</b>THE HUNTER</div></div>
+            <div class="intro-panel"><div class="intro-cap"><b>III</b>THE SHADOW</div></div>
+        </div>
+        <div class="intro-flash" id="introFlash"></div>
+        <div class="intro-vig"></div>
+        <div class="intro-title" id="introTitle">
+            <h1>THE<br>BELMONTS</h1>
+            <p>PROJECT SHOWCASE</p>
+            <button class="intro-btn" id="introEnter" type="button">ENTER THE REALM</button>
+        </div>
+    </div>
+
     <div class="land"><svg viewBox="0 0 1200 400" preserveAspectRatio="none">
             <path d="M0 400V250l120-90 100 70 140-150 160 160 120-90 150 130 130-110 140 120 140-100v310z"
                 fill="#3a2f1d" />
@@ -673,10 +954,69 @@
                 '9:30 PM – 10:00 PM'
             ];
 
-            var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, selectedDate = '', selectedTime = '', slotTimer = null, slotLimit = MAX_PER_SLOT, slotCounts = {};
+            var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, selectedDate = '', selectedTime = '', slotTimer = null, slotLimit = MAX_PER_SLOT, slotCounts = {}, introDone = false;
+            var $ = function (id) { return document.getElementById(id) };
+            (function initIntro() {
+                var introEl = $('intro');
+                var introPanels = [].slice.call(document.querySelectorAll('#introStage .intro-panel'));
+                var introTimers = [];
+                var rafId = 0;
+                function at(ms, fn) { introTimers.push(setTimeout(fn, ms)) }
+                at(600, function () { $('introTag').classList.add('on') });
+                introPanels.forEach(function (p, i) {
+                    at(1800 + i * 1900, function () {
+                        p.classList.add('on');
+                        var fl = $('introFlash');
+                        fl.classList.remove('go');
+                        void fl.offsetWidth;
+                        fl.classList.add('go');
+                    });
+                });
+                function finale() {
+                    $('introStage').classList.add('final');
+                    $('introTag').classList.remove('on');
+                    $('introTitle').classList.add('on');
+                    $('introSkip').style.display = 'none';
+                }
+                at(1800 + 3 * 1900 + 900, finale);
+                $('introSkip').onclick = function () {
+                    introTimers.forEach(clearTimeout);
+                    introPanels.forEach(function (p) { p.classList.add('on') });
+                    finale();
+                };
+                var c = $('introCanvas'), x = c.getContext('2d'), W = 0, H = 0, P = [];
+                function rs() { W = c.width = window.innerWidth; H = c.height = window.innerHeight }
+                rs();
+                window.addEventListener('resize', rs);
+                for (var i = 0; i < 70; i++) {
+                    P.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2 + .5, v: Math.random() * .6 + .2, d: Math.random() * 6 });
+                }
+                (function loop(t) {
+                    if (introDone) return;
+                    x.clearRect(0, 0, W, H);
+                    P.forEach(function (p) {
+                        p.y -= p.v;
+                        p.x += Math.sin(t / 900 + p.d) * .4;
+                        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W }
+                        x.beginPath();
+                        x.fillStyle = 'rgba(224,170,90,' + (.25 + .35 * Math.sin(t / 500 + p.d)) + ')';
+                        x.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        x.fill();
+                    });
+                    rafId = requestAnimationFrame(loop);
+                })(0);
+                $('introEnter').onclick = function () {
+                    introDone = true;
+                    introTimers.forEach(clearTimeout);
+                    if (rafId) cancelAnimationFrame(rafId);
+                    window.removeEventListener('resize', rs);
+                    introEl.classList.add('hide');
+                    go(0);
+                };
+            })();
             function go(i) {
                 cur = i; S.forEach(function (s, k) { s.classList.toggle('on', k === i) }); D.forEach(function (d, k) { d.classList.toggle('on', k <= i) });
-                var f = S[i].querySelector('input'); if (f && i !== 1) setTimeout(function () { f.focus() }, 350)
+                var f = S[i].querySelector('input'); if (introDone && f && i !== 1) setTimeout(function () { f.focus() }, 350)
             }
             function pad2(n) { return n < 10 ? '0' + n : String(n) }
             function formatLocalTime(d) {
@@ -774,7 +1114,6 @@
                 rows.forEach(function (r) { var d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = r[0]; b.textContent = r[1]; d.appendChild(a); d.appendChild(b); sum.appendChild(d) });
             }
 
-            var $ = function (id) { return document.getElementById(id) };
             var dateBtns = [].slice.call(document.querySelectorAll('#dates .date-btn'));
             var box = $('slots');
 
