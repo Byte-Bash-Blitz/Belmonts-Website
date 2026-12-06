@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { GOOGLE_SCRIPT_URL, STORAGE_KEY } from '../config/registerConfig';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  GOOGLE_SCRIPT_URL,
+  MAX_PER_SLOT,
+  STORAGE_KEY,
+} from '../config/registerConfig';
 import './Register.css';
 
 const SHOWCASE_DATES = ['December 19', 'December 20'];
@@ -29,6 +33,26 @@ function isSheetConfigured() {
   return Boolean(url && /^https?:\/\/.+/i.test(url) && !url.includes('PASTE_'));
 }
 
+function loadLocalSlotCounts() {
+  const counts = {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return counts;
+    parsed.forEach((row) => {
+      const key =
+        (row && row.slot) ||
+        (row && row.date && row.timeSlot ? `${row.date} · ${row.timeSlot}` : '');
+      if (key) {
+        counts[key] = (counts[key] || 0) + 1;
+      }
+    });
+  } catch {
+    // ignore storage quota/private mode errors
+  }
+  return counts;
+}
+
 function saveLocalRow(entry) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -52,6 +76,11 @@ export default function Register() {
   const [mate, setMate] = useState('');
   const [joined, setJoined] = useState(false);
 
+  const [slotCounts, setSlotCounts] = useState(() =>
+    isSheetConfigured() ? {} : loadLocalSlotCounts()
+  );
+  const [slotLimit, setSlotLimit] = useState(MAX_PER_SLOT);
+
   const [err0, setErr0] = useState('');
   const [err1, setErr1] = useState('');
   const [err2, setErr2] = useState('');
@@ -61,6 +90,26 @@ export default function Register() {
   const nameRef = useRef(null);
   const titleRef = useRef(null);
   const slotTimerRef = useRef(null);
+
+  const fetchRemoteCounts = useCallback(async () => {
+    if (!isSheetConfigured()) return;
+    try {
+      const res = await fetch(GOOGLE_SCRIPT_URL.trim(), {
+        method: 'GET',
+        redirect: 'follow',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && data.counts && typeof data.counts === 'object') {
+        setSlotCounts(data.counts);
+        if (typeof data.limit === 'number' && data.limit > 0) {
+          setSlotLimit(data.limit);
+        }
+      }
+    } catch {
+      // keep existing counts if network request fails
+    }
+  }, []);
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -79,6 +128,24 @@ export default function Register() {
   }, []);
 
   useEffect(() => {
+    if (!isSheetConfigured()) return undefined;
+    let active = true;
+    fetch(GOOGLE_SCRIPT_URL.trim(), { method: 'GET', redirect: 'follow' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || !data.ok || !data.counts) return;
+        setSlotCounts(data.counts);
+        if (typeof data.limit === 'number' && data.limit > 0) {
+          setSlotLimit(data.limit);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (slide !== 0 && slide !== 2) return undefined;
     const timer = setTimeout(() => {
       const target = slide === 0 ? nameRef.current : titleRef.current;
@@ -93,10 +160,19 @@ export default function Register() {
       return;
     }
     setErr0('');
+    if (isSheetConfigured()) {
+      fetchRemoteCounts();
+    } else {
+      setSlotCounts(loadLocalSlotCounts());
+    }
     setSlide(1);
   };
 
   const handleSelectDate = (date) => {
+    const dateFull = TIME_SLOTS.every(
+      (timeSlot) => (slotCounts[`${date} · ${timeSlot}`] || 0) >= slotLimit
+    );
+    if (dateFull) return;
     setSelectedDate(date);
     if (selectedDate !== date) {
       setSelectedTime('');
@@ -107,6 +183,11 @@ export default function Register() {
   const handleSelectSlot = (timeSlot) => {
     if (!selectedDate) {
       setErr1('Choose a date (December 19 or December 20) first.');
+      return;
+    }
+    const key = `${selectedDate} · ${timeSlot}`;
+    if ((slotCounts[key] || 0) >= slotLimit) {
+      setErr1('This slot is full (8/8). Please pick another slot.');
       return;
     }
     setSelectedTime(timeSlot);
@@ -139,13 +220,14 @@ export default function Register() {
     }
     setErr2('');
 
+    const slotKey = `${selectedDate} · ${selectedTime}`;
     const entry = {
       timestamp: formatLocalTime(new Date()),
       name: name.trim(),
       clan: clan.trim(),
       date: selectedDate,
       timeSlot: selectedTime,
-      slot: `${selectedDate} · ${selectedTime}`,
+      slot: slotKey,
       teammate: mate.trim(),
       title: cleanTitle,
       git: cleanGit,
@@ -153,7 +235,16 @@ export default function Register() {
     };
 
     if (!isSheetConfigured()) {
+      const localCounts = loadLocalSlotCounts();
+      if ((localCounts[slotKey] || 0) >= slotLimit) {
+        setSlotCounts(localCounts);
+        setSelectedTime('');
+        setErr1(`That slot is full (${slotLimit}/${slotLimit}). Please pick another slot.`);
+        setSlide(1);
+        return;
+      }
       saveLocalRow(entry);
+      setSlotCounts(loadLocalSlotCounts());
       setSubmittedEntry(entry);
       setSlide(3);
       return;
@@ -171,11 +262,25 @@ export default function Register() {
         throw new Error(`HTTP ${res.status}`);
       }
       const data = await res.json();
+      if (data && data.full) {
+        if (data.counts && typeof data.counts === 'object') {
+          setSlotCounts(data.counts);
+        } else {
+          fetchRemoteCounts();
+        }
+        setSelectedTime('');
+        setErr1(`That slot is full (${slotLimit}/${slotLimit}). Please pick another slot.`);
+        setSlide(1);
+        return;
+      }
       if (!data || !data.ok) {
         throw new Error((data && data.error) || 'Sheet update failed');
       }
       if (data.timestamp) {
         entry.timestamp = data.timestamp;
+      }
+      if (data.counts && typeof data.counts === 'object') {
+        setSlotCounts(data.counts);
       }
       saveLocalRow(entry);
       setSubmittedEntry(entry);
@@ -200,6 +305,11 @@ export default function Register() {
     setErr1('');
     setErr2('');
     setSubmittedEntry(null);
+    if (isSheetConfigured()) {
+      fetchRemoteCounts();
+    } else {
+      setSlotCounts(loadLocalSlotCounts());
+    }
     setSlide(0);
   };
 
@@ -287,30 +397,52 @@ export default function Register() {
           <div className="reg-panel">
             <div className="reg-group-label">SELECT DATE</div>
             <div className="reg-dates">
-              {SHOWCASE_DATES.map((date) => (
-                <button
-                  key={date}
-                  type="button"
-                  className={`reg-date-btn${selectedDate === date ? ' sel' : ''}`}
-                  onClick={() => handleSelectDate(date)}
-                >
-                  {date}
-                </button>
-              ))}
+              {SHOWCASE_DATES.map((date) => {
+                const isDateFull = TIME_SLOTS.every(
+                  (t) => (slotCounts[`${date} · ${t}`] || 0) >= slotLimit
+                );
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    disabled={isDateFull}
+                    className={`reg-date-btn${
+                      selectedDate === date ? ' sel' : ''
+                    }${isDateFull ? ' full' : ''}`}
+                    onClick={() => handleSelectDate(date)}
+                  >
+                    {date}
+                  </button>
+                );
+              })}
             </div>
             <div className="reg-group-label">SELECT 30-MINUTE SLOT</div>
             <div className="reg-slots">
-              {TIME_SLOTS.map((timeSlot, idx) => (
-                <button
-                  key={timeSlot}
-                  type="button"
-                  className={`reg-slot${selectedTime === timeSlot ? ' sel' : ''}`}
-                  style={{ animationDelay: `${idx * 70}ms` }}
-                  onClick={() => handleSelectSlot(timeSlot)}
-                >
-                  {timeSlot}
-                </button>
-              ))}
+              {TIME_SLOTS.map((timeSlot, idx) => {
+                const key = selectedDate ? `${selectedDate} · ${timeSlot}` : '';
+                const used = key ? slotCounts[key] || 0 : 0;
+                const isFull = Boolean(selectedDate && used >= slotLimit);
+                const remaining = Math.max(0, slotLimit - used);
+                return (
+                  <button
+                    key={timeSlot}
+                    type="button"
+                    disabled={isFull}
+                    className={`reg-slot${
+                      selectedTime === timeSlot ? ' sel' : ''
+                    }${isFull ? ' full' : ''}`}
+                    style={{ animationDelay: `${idx * 70}ms` }}
+                    onClick={() => handleSelectSlot(timeSlot)}
+                  >
+                    <span className="reg-slot-time">{timeSlot}</span>
+                    {selectedDate && (
+                      <span className="reg-slot-meta">
+                        {isFull ? 'FULL' : `${remaining} left`}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
             <div className="reg-err">{err1}</div>
             <button
@@ -378,7 +510,14 @@ export default function Register() {
             <button
               className="reg-btn ghost"
               type="button"
-              onClick={() => setSlide(1)}
+              onClick={() => {
+                if (isSheetConfigured()) {
+                  fetchRemoteCounts();
+                } else {
+                  setSlotCounts(loadLocalSlotCounts());
+                }
+                setSlide(1);
+              }}
             >
               BACK
             </button>

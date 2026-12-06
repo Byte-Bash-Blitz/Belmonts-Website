@@ -272,6 +272,19 @@
   border-color: var(--reg-gold);
 }
 
+.register-page .reg-date-btn.full {
+  opacity: 0.42;
+  cursor: not-allowed;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #e0907a;
+}
+
+.register-page .reg-date-btn.full:hover {
+  border-color: var(--reg-gold-d);
+  color: var(--reg-parch);
+}
+
 .register-page .reg-slots {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -280,13 +293,18 @@
 }
 
 .register-page .reg-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   font-family: 'Cinzel', serif;
   font-size: 14px;
   letter-spacing: 0.06em;
   color: var(--reg-parch);
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--reg-gold-d);
-  padding: 13px 6px;
+  padding: 12px 6px;
   cursor: pointer;
   border-radius: 3px;
   opacity: 0;
@@ -303,6 +321,39 @@
   background: var(--reg-gold);
   color: var(--reg-ink);
   border-color: var(--reg-gold);
+}
+
+.register-page .reg-slot-meta {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--reg-mist);
+}
+
+.register-page .reg-slot.sel .reg-slot-meta {
+  color: var(--reg-ink);
+}
+
+.register-page .reg-slot.full {
+  opacity: 0.42;
+  cursor: not-allowed;
+  background: rgba(0, 0, 0, 0.2);
+  border-color: rgba(138, 106, 51, 0.35);
+  color: var(--reg-mist);
+}
+
+.register-page .reg-slot.full:hover {
+  border-color: rgba(138, 106, 51, 0.35);
+  color: var(--reg-mist);
+}
+
+.register-page .reg-slot.full .reg-slot-time {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #e0907a;
+}
+
+.register-page .reg-slot.full .reg-slot-meta {
+  color: #e0907a;
 }
 
 .register-page .reg-pledge {

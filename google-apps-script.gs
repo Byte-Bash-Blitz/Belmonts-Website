@@ -8,16 +8,17 @@
  * 2. Click Extensions -> Apps Script.
  * 3. Delete any starter code in Code.gs, paste this entire file, and Save.
  * 4. Optional: select `setupSheet` in the toolbar and click Run once to create headers and authorize permissions.
- * 5. Click Deploy -> New deployment -> Select type: Web app.
+ * 5. Click Deploy -> New deployment (or Manage deployments -> Edit -> New version) -> Web app.
  *    - Description: Belmonts Showcase Registration
  *    - Execute as: Me
  *    - Who has access: Anyone
  * 6. Click Deploy, copy the Web App URL (ends with /exec), and paste it into
- *    GOOGLE_SCRIPT_URL inside register.html.
+ *    GOOGLE_SCRIPT_URL inside src/config/registerConfig.js and register.html.
  */
 
 var SPREADSHEET_ID = '1A7kBiUj0nUuBIuubOgvp6gSrz2XGtLf4hVetSUs0rjM';
 var TARGET_GID = 0;
+var MAX_PER_SLOT = 8;
 var HEADERS = [
   'Timestamp',
   'Name',
@@ -97,6 +98,25 @@ function getHeaderKeys_(sheet) {
   return matched >= 2 ? keys : null;
 }
 
+function countSlots_(sheet) {
+  var counts = {};
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return counts;
+
+  var keys = getHeaderKeys_(sheet);
+  var slotColIndex = keys ? keys.indexOf('slot') : 3;
+  if (slotColIndex < 0) return counts;
+
+  var values = sheet.getRange(2, slotColIndex + 1, lastRow - 1, 1).getDisplayValues();
+  for (var i = 0; i < values.length; i++) {
+    var slotVal = String(values[i][0] || '').trim();
+    if (slotVal) {
+      counts[slotVal] = (counts[slotVal] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
 function jsonResponse_(payload) {
   return ContentService
     .createTextOutput(JSON.stringify(payload))
@@ -136,6 +156,19 @@ function doPost(e) {
     var target = getTargetSheet_();
     var ss = target.ss;
     var sheet = target.sheet;
+    var slotCounts = countSlots_(sheet);
+    var currentCount = slotCounts[slot] || 0;
+
+    if (currentCount >= MAX_PER_SLOT) {
+      return jsonResponse_({
+        ok: false,
+        full: true,
+        counts: slotCounts,
+        limit: MAX_PER_SLOT,
+        error: 'This time slot is full (' + MAX_PER_SLOT + '/' + MAX_PER_SLOT + '). Please choose another slot.'
+      });
+    }
+
     var formattedTime = Utilities.formatDate(
       new Date(),
       ss.getSpreadsheetTimeZone(),
@@ -173,11 +206,14 @@ function doPost(e) {
     }
 
     sheet.appendRow(rowValues);
+    slotCounts[slot] = currentCount + 1;
 
     return jsonResponse_({
       ok: true,
       row: sheet.getLastRow(),
-      timestamp: formattedTime
+      timestamp: formattedTime,
+      counts: slotCounts,
+      limit: MAX_PER_SLOT
     });
   } catch (err) {
     return jsonResponse_({
@@ -192,49 +228,12 @@ function doPost(e) {
 function doGet() {
   try {
     var target = getTargetSheet_();
-    var sheet = target.sheet;
-    var lastRow = sheet.getLastRow();
-    if (lastRow <= 1) {
-      return jsonResponse_({ ok: true, rows: [] });
-    }
-    var keys = getHeaderKeys_(sheet);
-    var colCount = keys ? keys.length : HEADERS.length;
-    var values = sheet.getRange(2, 1, lastRow - 1, colCount).getDisplayValues();
-    var rows = values
-      .filter(function (r) {
-        return r.some(function (cell) {
-          return String(cell).trim() !== '';
-        });
-      })
-      .map(function (r) {
-        if (!keys) {
-          return {
-            timestamp: r[0] || '',
-            name: r[1] || '',
-            clan: r[2] || '',
-            slot: r[3] || '',
-            teammate: r[4] || '',
-            title: r[5] || '',
-            git: r[6] || '',
-            joined: r[7] || ''
-          };
-        }
-        var obj = {
-          timestamp: '',
-          name: '',
-          clan: '',
-          slot: '',
-          teammate: '',
-          title: '',
-          git: '',
-          joined: ''
-        };
-        for (var i = 0; i < keys.length; i++) {
-          if (keys[i]) obj[keys[i]] = r[i] || '';
-        }
-        return obj;
-      });
-    return jsonResponse_({ ok: true, rows: rows });
+    var counts = countSlots_(target.sheet);
+    return jsonResponse_({
+      ok: true,
+      counts: counts,
+      limit: MAX_PER_SLOT
+    });
   } catch (err) {
     return jsonResponse_({
       ok: false,

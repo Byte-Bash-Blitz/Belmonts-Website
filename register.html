@@ -282,6 +282,19 @@
             border-color: var(--gold)
         }
 
+        .date-btn.full {
+            opacity: .42;
+            cursor: not-allowed;
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            text-decoration-color: #e0907a
+        }
+
+        .date-btn.full:hover {
+            border-color: var(--gold-d);
+            color: var(--parch)
+        }
+
         .slots {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -290,13 +303,18 @@
         }
 
         .slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
             font-family: Cinzel, serif;
             font-size: 14px;
             letter-spacing: .06em;
             color: var(--parch);
             background: rgba(0, 0, 0, .35);
             border: 1px solid var(--gold-d);
-            padding: 13px 6px;
+            padding: 12px 6px;
             cursor: pointer;
             border-radius: 3px;
             opacity: 0;
@@ -313,6 +331,39 @@
             background: var(--gold);
             color: var(--ink);
             border-color: var(--gold)
+        }
+
+        .slot-meta {
+            font-size: 11px;
+            letter-spacing: .1em;
+            color: var(--mist)
+        }
+
+        .slot.sel .slot-meta {
+            color: var(--ink)
+        }
+
+        .slot.full {
+            opacity: .42;
+            cursor: not-allowed;
+            background: rgba(0, 0, 0, .2);
+            border-color: rgba(138, 106, 51, .35);
+            color: var(--mist)
+        }
+
+        .slot.full:hover {
+            border-color: rgba(138, 106, 51, .35);
+            color: var(--mist)
+        }
+
+        .slot.full .slot-time {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            text-decoration-color: #e0907a
+        }
+
+        .slot.full .slot-meta {
+            color: #e0907a
         }
 
         .pledge {
@@ -609,6 +660,7 @@
             // Paste your deployed Google Apps Script Web App URL (from google-apps-script.gs) below:
             var GOOGLE_SCRIPT_URL = '';
             var STORAGE_KEY = 'belmonts_showcase_registrations_v1';
+            var MAX_PER_SLOT = 8;
 
             var TIME_SLOTS = [
                 '7:00 PM – 7:30 PM',
@@ -619,7 +671,7 @@
                 '9:30 PM – 10:00 PM'
             ];
 
-            var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, selectedDate = '', selectedTime = '', slotTimer = null;
+            var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, selectedDate = '', selectedTime = '', slotTimer = null, slotLimit = MAX_PER_SLOT, slotCounts = {};
             function go(i) {
                 cur = i; S.forEach(function (s, k) { s.classList.toggle('on', k === i) }); D.forEach(function (d, k) { d.classList.toggle('on', k <= i) });
                 var f = S[i].querySelector('input'); if (f && i !== 1) setTimeout(function () { f.focus() }, 350)
@@ -632,6 +684,22 @@
             function isSheetConfigured() {
                 var u = (GOOGLE_SCRIPT_URL || '').trim();
                 return Boolean(u && /^https?:\/\/.+/i.test(u) && u.indexOf('PASTE_') === -1);
+            }
+            function loadLocalSlotCounts() {
+                var counts = {};
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    var parsed = raw ? JSON.parse(raw) : [];
+                    if (Array.isArray(parsed)) {
+                        parsed.forEach(function (r) {
+                            var key = (r && r.slot) || (r && r.date && r.timeSlot ? r.date + ' · ' + r.timeSlot : '');
+                            if (key) counts[key] = (counts[key] || 0) + 1;
+                        });
+                    }
+                } catch (err) {
+                    // ignore storage quota/private mode errors
+                }
+                return counts;
             }
             function saveLocalRow(entry) {
                 try {
@@ -662,16 +730,65 @@
             var dateBtns = [].slice.call(document.querySelectorAll('#dates .date-btn'));
             var box = $('slots');
 
+            function updateSlotAvailabilityUI() {
+                dateBtns.forEach(function (btn) {
+                    var d = btn.getAttribute('data-date');
+                    var dateFull = TIME_SLOTS.every(function (t) {
+                        return (slotCounts[d + ' · ' + t] || 0) >= slotLimit;
+                    });
+                    btn.disabled = dateFull;
+                    btn.classList.toggle('full', dateFull);
+                    btn.classList.toggle('sel', !dateFull && selectedDate === d);
+                });
+
+                [].forEach.call(box.children, function (btn, idx) {
+                    var label = TIME_SLOTS[idx];
+                    var key = selectedDate ? selectedDate + ' · ' + label : '';
+                    var used = key ? (slotCounts[key] || 0) : 0;
+                    var isFull = Boolean(selectedDate && used >= slotLimit);
+                    var remaining = Math.max(0, slotLimit - used);
+                    btn.disabled = isFull;
+                    btn.classList.toggle('full', isFull);
+                    btn.classList.toggle('sel', !isFull && selectedTime === label);
+                    var metaEl = btn.querySelector('.slot-meta');
+                    if (metaEl) {
+                        metaEl.textContent = selectedDate ? (isFull ? 'FULL' : remaining + ' left') : '';
+                    }
+                });
+            }
+
+            function refreshSlotCounts() {
+                if (!isSheetConfigured()) {
+                    slotCounts = loadLocalSlotCounts();
+                    updateSlotAvailabilityUI();
+                    return;
+                }
+                fetch(GOOGLE_SCRIPT_URL.trim(), { method: 'GET', redirect: 'follow' })
+                    .then(function (res) { return res.ok ? res.json() : null; })
+                    .then(function (data) {
+                        if (!data || !data.ok || !data.counts) return;
+                        slotCounts = data.counts;
+                        if (typeof data.limit === 'number' && data.limit > 0) {
+                            slotLimit = data.limit;
+                        }
+                        updateSlotAvailabilityUI();
+                    })
+                    .catch(function () {});
+            }
+
             dateBtns.forEach(function (btn) {
                 btn.onclick = function () {
                     var d = btn.getAttribute('data-date');
+                    var dateFull = TIME_SLOTS.every(function (t) {
+                        return (slotCounts[d + ' · ' + t] || 0) >= slotLimit;
+                    });
+                    if (dateFull) return;
                     if (selectedDate !== d) {
                         selectedTime = '';
-                        [].forEach.call(box.children, function (c) { c.classList.remove('sel') });
                     }
                     selectedDate = d;
-                    dateBtns.forEach(function (other) { other.classList.toggle('sel', other === btn); });
                     $('e1').textContent = '';
+                    updateSlotAvailabilityUI();
                 };
             });
 
@@ -679,31 +796,50 @@
                 var b = document.createElement('button');
                 b.className = 'slot';
                 b.type = 'button';
-                b.textContent = label;
                 b.style.animationDelay = idx * 70 + 'ms';
+                var timeSpan = document.createElement('span');
+                timeSpan.className = 'slot-time';
+                timeSpan.textContent = label;
+                var metaSpan = document.createElement('span');
+                metaSpan.className = 'slot-meta';
+                b.appendChild(timeSpan);
+                b.appendChild(metaSpan);
                 b.onclick = function () {
                     if (!selectedDate) {
                         $('e1').textContent = 'Choose a date (December 19 or December 20) first.';
                         return;
                     }
+                    var key = selectedDate + ' · ' + label;
+                    if ((slotCounts[key] || 0) >= slotLimit) {
+                        $('e1').textContent = 'This slot is full (' + slotLimit + '/' + slotLimit + '). Please pick another slot.';
+                        return;
+                    }
                     selectedTime = label;
-                    [].forEach.call(box.children, function (c) { c.classList.remove('sel') });
-                    b.classList.add('sel');
                     $('e1').textContent = '';
+                    updateSlotAvailabilityUI();
                     if (slotTimer) clearTimeout(slotTimer);
                     slotTimer = setTimeout(function () { go(2) }, 450);
                 };
                 box.appendChild(b);
             });
 
+            refreshSlotCounts();
+
             function next0() {
                 var n = $('name').value.trim(), c = $('clan').value.trim();
                 if (!n || !c) { $('e0').textContent = 'Enter your name and clan to proceed.'; return }
-                $('e0').textContent = ''; go(1)
+                $('e0').textContent = '';
+                refreshSlotCounts();
+                go(1);
             }
             $('n0').onclick = next0;
             $('name').onkeydown = $('clan').onkeydown = function (e) { if (e.key === 'Enter') next0() };
-            [].forEach.call(document.querySelectorAll('[data-back]'), function (b) { b.onclick = function () { go(cur - 1) } });
+            [].forEach.call(document.querySelectorAll('[data-back]'), function (b) {
+                b.onclick = function () {
+                    if (cur === 2) refreshSlotCounts();
+                    go(cur - 1);
+                };
+            });
             $('n2').onclick = function () {
                 var btn = $('n2'), t = $('title').value.trim(), g = $('git').value.trim(), e = $('e2');
                 if (!selectedDate || !selectedTime) { e.textContent = 'Pick a date and time slot first.'; return }
@@ -712,13 +848,14 @@
                 if (!$('join').checked) { e.textContent = 'Tick the box to join the showcase.'; return }
                 e.textContent = '';
 
+                var slotKey = selectedDate + ' · ' + selectedTime;
                 var entry = {
                     timestamp: formatLocalTime(new Date()),
                     name: $('name').value.trim(),
                     clan: $('clan').value.trim(),
                     date: selectedDate,
                     timeSlot: selectedTime,
-                    slot: selectedDate + ' · ' + selectedTime,
+                    slot: slotKey,
                     teammate: $('mate').value.trim(),
                     title: t,
                     git: g,
@@ -726,7 +863,18 @@
                 };
 
                 if (!isSheetConfigured()) {
+                    var localCounts = loadLocalSlotCounts();
+                    if ((localCounts[slotKey] || 0) >= slotLimit) {
+                        slotCounts = localCounts;
+                        selectedTime = '';
+                        updateSlotAvailabilityUI();
+                        $('e1').textContent = 'That slot is full (' + slotLimit + '/' + slotLimit + '). Please pick another slot.';
+                        go(1);
+                        return;
+                    }
                     saveLocalRow(entry);
+                    slotCounts = loadLocalSlotCounts();
+                    updateSlotAvailabilityUI();
                     renderSummary(entry);
                     go(3);
                     return;
@@ -745,11 +893,27 @@
                         return res.json();
                     })
                     .then(function (data) {
+                        if (data && data.full) {
+                            if (data.counts && typeof data.counts === 'object') {
+                                slotCounts = data.counts;
+                            } else {
+                                refreshSlotCounts();
+                            }
+                            selectedTime = '';
+                            updateSlotAvailabilityUI();
+                            $('e1').textContent = 'That slot is full (' + slotLimit + '/' + slotLimit + '). Please pick another slot.';
+                            go(1);
+                            return;
+                        }
                         if (!data || !data.ok) {
                             throw new Error((data && data.error) || 'Sheet update failed');
                         }
                         if (data.timestamp) entry.timestamp = data.timestamp;
+                        if (data.counts && typeof data.counts === 'object') {
+                            slotCounts = data.counts;
+                        }
                         saveLocalRow(entry);
+                        updateSlotAvailabilityUI();
                         renderSummary(entry);
                         go(3);
                     })
@@ -773,8 +937,8 @@
                 $('e2').textContent = '';
                 selectedDate = '';
                 selectedTime = '';
-                dateBtns.forEach(function (b) { b.classList.remove('sel'); });
-                [].forEach.call(box.children, function (c) { c.classList.remove('sel'); });
+                refreshSlotCounts();
+                updateSlotAvailabilityUI();
                 go(0);
             };
         })();
