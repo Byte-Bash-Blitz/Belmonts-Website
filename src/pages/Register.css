@@ -233,27 +233,6 @@
   box-shadow: 0 0 30px #c9a15b66;
 }
 
-.register-page .reg-intro .intro-skip {
-  position: fixed;
-  z-index: 6;
-  right: max(1.2rem, env(safe-area-inset-right));
-  top: max(1.2rem, env(safe-area-inset-top));
-  background: none;
-  border: 1px solid #c9a15b55;
-  color: #c9a15bcc;
-  font-family: 'Cinzel', serif;
-  letter-spacing: 0.25em;
-  font-size: 0.7rem;
-  padding: 0.55rem 1rem;
-  cursor: pointer;
-  text-shadow: none;
-}
-
-.register-page .reg-intro .intro-skip:hover {
-  border-color: var(--intro-gold);
-  color: var(--intro-gold);
-}
-
 .register-page .reg-intro .intro-flash {
   position: fixed;
   inset: 0;

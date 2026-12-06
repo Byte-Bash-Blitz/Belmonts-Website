@@ -776,26 +776,6 @@
             box-shadow: 0 0 30px #c9a15b66
         }
 
-        #intro .intro-skip {
-            position: fixed;
-            z-index: 6;
-            right: max(1.2rem, env(safe-area-inset-right));
-            top: max(1.2rem, env(safe-area-inset-top));
-            background: none;
-            border: 1px solid #c9a15b55;
-            color: #c9a15bcc;
-            font-family: Cinzel, serif;
-            letter-spacing: .25em;
-            font-size: .7rem;
-            padding: .55rem 1rem;
-            cursor: pointer
-        }
-
-        #intro .intro-skip:hover {
-            border-color: var(--intro-gold);
-            color: var(--intro-gold)
-        }
-
         #intro .intro-flash {
             position: fixed;
             inset: 0;
@@ -857,7 +837,6 @@
     <div id="intro">
         <div class="intro-fog"></div>
         <canvas id="introCanvas"></canvas>
-        <button class="intro-skip" id="introSkip" type="button">SKIP ▸</button>
         <div class="intro-tag" id="introTag">THREE BLOODLINES · ONE LEGACY</div>
         <div class="intro-stage" id="introStage">
             <div class="intro-panel"><div class="intro-cap"><b>I</b>THE VANGUARD</div></div>
@@ -989,14 +968,8 @@
                     $('introStage').classList.add('final');
                     $('introTag').classList.remove('on');
                     $('introTitle').classList.add('on');
-                    $('introSkip').style.display = 'none';
                 }
                 at(1800 + 3 * 1900 + 900, finale);
-                $('introSkip').onclick = function () {
-                    introTimers.forEach(clearTimeout);
-                    introPanels.forEach(function (p) { p.classList.add('on') });
-                    finale();
-                };
                 var c = $('introCanvas'), x = c.getContext('2d'), W = 0, H = 0, P = [];
                 function rs() { W = c.width = window.innerWidth; H = c.height = window.innerHeight }
                 rs();

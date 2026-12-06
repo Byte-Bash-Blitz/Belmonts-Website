@@ -290,14 +290,6 @@ export default function Register() {
     return () => clearTimeout(timer);
   }, [showIntro, slide]);
 
-  const handleSkipIntro = () => {
-    introTimersRef.current.forEach(clearTimeout);
-    introTimersRef.current = [];
-    setIntroPanelsOn([true, true, true]);
-    setIntroFinal(true);
-    setIntroTagOn(false);
-  };
-
   const handleEnterFromIntro = () => {
     introTimersRef.current.forEach(clearTimeout);
     introTimersRef.current = [];
@@ -535,15 +527,6 @@ export default function Register() {
         <div className="reg-intro">
           <div className="intro-fog" />
           <canvas ref={introCanvasRef} />
-          {!introFinal && (
-            <button
-              className="intro-skip"
-              type="button"
-              onClick={handleSkipIntro}
-            >
-              SKIP ▸
-            </button>
-          )}
           <div className={`intro-tag${introTagOn ? ' on' : ''}`}>
             THREE BLOODLINES · ONE LEGACY
           </div>
