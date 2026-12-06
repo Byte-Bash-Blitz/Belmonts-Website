@@ -32,6 +32,276 @@
   pointer-events: none;
 }
 
+/* Intro screen before Name entry */
+.register-page .reg-intro {
+  --intro-gold: #c9a15b;
+  --intro-cream: #e8dfcf;
+  --intro-bg: #0b0907;
+
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--intro-bg);
+  overflow: hidden;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  color: var(--intro-cream);
+}
+
+.register-page .reg-intro canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.register-page .reg-intro .intro-fog {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 50% 100%, #4a3d2a55, transparent 60%),
+    radial-gradient(ellipse at 50% 0%, #2a241a, transparent 70%);
+}
+
+.register-page .reg-intro .intro-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  z-index: 2;
+}
+
+.register-page .reg-intro .intro-panel {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background-color: #14100a;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: brightness(0) contrast(1.2);
+  opacity: 0;
+  transform: translateY(40px) scale(1.06);
+  transition: all 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.register-page .reg-intro .intro-panel:nth-child(1) {
+  background-image: url('../assets/intro/vanguard.jpg');
+  background-position: 50% 60%;
+}
+
+.register-page .reg-intro .intro-panel:nth-child(2) {
+  background-image: url('../assets/intro/hunter.jpg');
+  background-position: 50% 28%;
+  border-inline: 1px solid #c9a15b33;
+}
+
+.register-page .reg-intro .intro-panel:nth-child(3) {
+  background-image: url('../assets/intro/shadow.jpg');
+  background-position: 50% 30%;
+}
+
+.register-page .reg-intro .intro-panel.on {
+  opacity: 1;
+  filter: brightness(0.95) contrast(1.05) sepia(0.25);
+  transform: none;
+}
+
+.register-page .reg-intro .intro-stage.final .intro-panel {
+  filter: brightness(0.38) sepia(0.35);
+}
+
+.register-page .reg-intro .intro-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #0b0907 4%, transparent 45%, #0b090766);
+}
+
+.register-page .reg-intro .intro-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  text-align: center;
+  z-index: 3;
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.5em;
+  color: var(--intro-gold);
+  font-size: clamp(0.7rem, 1.3vw, 1rem);
+  opacity: 0;
+  transition: opacity 1.2s 0.6s;
+}
+
+.register-page .reg-intro .intro-cap b {
+  display: block;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.2em;
+}
+
+.register-page .reg-intro .intro-panel.on .intro-cap {
+  opacity: 1;
+}
+
+.register-page .reg-intro .intro-stage.final .intro-cap {
+  opacity: 0;
+}
+
+.register-page .reg-intro .intro-vig {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 40%, #000 100%);
+}
+
+.register-page .reg-intro .intro-tag {
+  position: fixed;
+  z-index: 5;
+  top: 12%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-style: italic;
+  letter-spacing: 0.35em;
+  color: var(--intro-gold);
+  font-size: clamp(0.8rem, 1.6vw, 1.2rem);
+  opacity: 0;
+  transition: opacity 1.5s;
+}
+
+.register-page .reg-intro .intro-tag.on {
+  opacity: 0.85;
+}
+
+.register-page .reg-intro .intro-title {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.8s;
+  padding: 1rem;
+}
+
+.register-page .reg-intro .intro-title.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.register-page .reg-intro .intro-title h1 {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: clamp(2.6rem, 9vw, 7.5rem);
+  line-height: 1.02;
+  letter-spacing: 0.08em;
+  color: var(--intro-cream);
+  text-shadow: 0 4px 30px #000, 0 0 40px #c9a15b44;
+  margin: 0;
+}
+
+.register-page .reg-intro .intro-title p {
+  margin: 1.2rem 0 2.4rem;
+  font-style: italic;
+  letter-spacing: 0.45em;
+  color: var(--intro-gold);
+  font-size: clamp(0.8rem, 1.8vw, 1.3rem);
+}
+
+.register-page .reg-intro .intro-btn {
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.3em;
+  color: var(--intro-gold);
+  text-decoration: none;
+  border: 1px solid var(--intro-gold);
+  padding: 1rem 2.2rem;
+  background: #1c1710cc;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: 0.3s;
+  position: relative;
+  text-shadow: none;
+}
+
+.register-page .reg-intro .intro-btn:hover {
+  background: var(--intro-gold);
+  color: #14100a;
+  box-shadow: 0 0 30px #c9a15b66;
+}
+
+.register-page .reg-intro .intro-skip {
+  position: fixed;
+  z-index: 6;
+  right: max(1.2rem, env(safe-area-inset-right));
+  top: max(1.2rem, env(safe-area-inset-top));
+  background: none;
+  border: 1px solid #c9a15b55;
+  color: #c9a15bcc;
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.25em;
+  font-size: 0.7rem;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  text-shadow: none;
+}
+
+.register-page .reg-intro .intro-skip:hover {
+  border-color: var(--intro-gold);
+  color: var(--intro-gold);
+}
+
+.register-page .reg-intro .intro-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.register-page .reg-intro .intro-flash.go {
+  animation: introFl 0.5s;
+}
+
+@keyframes introFl {
+  0% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .register-page .reg-intro .intro-stage {
+    flex-direction: column;
+  }
+  .register-page .reg-intro .intro-panel {
+    background-size: cover;
+  }
+  .register-page .reg-intro .intro-panel:nth-child(1) {
+    background-position: 50% 62%;
+  }
+  .register-page .reg-intro .intro-panel:nth-child(2) {
+    background-position: 50% 26%;
+    border-inline: none;
+    border-block: 1px solid #c9a15b33;
+  }
+  .register-page .reg-intro .intro-panel:nth-child(3) {
+    background-position: 50% 24%;
+  }
+  .register-page .reg-intro .intro-cap {
+    bottom: 8%;
+  }
+  .register-page .reg-intro .intro-cap b {
+    font-size: 1.5rem;
+  }
+}
+
 .register-page .reg-land {
   position: fixed;
   inset: auto 0 0 0;

@@ -18,6 +18,12 @@ const TIME_SLOTS = [
   '9:30 PM – 10:00 PM',
 ];
 
+const INTRO_PANELS = [
+  { roman: 'I', label: 'THE VANGUARD' },
+  { roman: 'II', label: 'THE HUNTER' },
+  { roman: 'III', label: 'THE SHADOW' },
+];
+
 function pad2(n) {
   return n < 10 ? `0${n}` : String(n);
 }
@@ -89,6 +95,11 @@ function saveLocalRow(entry) {
 }
 
 export default function Register() {
+  const [showIntro, setShowIntro] = useState(true);
+  const [introTagOn, setIntroTagOn] = useState(false);
+  const [introPanelsOn, setIntroPanelsOn] = useState([false, false, false]);
+  const [introFinal, setIntroFinal] = useState(false);
+
   const [slide, setSlide] = useState(0);
   const [name, setName] = useState('');
   const [clan, setClan] = useState('The Belmonts');
@@ -113,6 +124,9 @@ export default function Register() {
   const nameRef = useRef(null);
   const titleRef = useRef(null);
   const slotTimerRef = useRef(null);
+  const introCanvasRef = useRef(null);
+  const introFlashRef = useRef(null);
+  const introTimersRef = useRef([]);
 
   const fetchRemoteCounts = useCallback(async () => {
     if (isSupabaseConfigured && supabase) {
@@ -148,11 +162,85 @@ export default function Register() {
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'The Belmonts · Project Showcase';
+    document.title = showIntro
+      ? 'The Belmonts · Intro'
+      : 'The Belmonts · Project Showcase';
     return () => {
       document.title = prevTitle;
     };
-  }, []);
+  }, [showIntro]);
+
+  useEffect(() => {
+    if (!showIntro) return undefined;
+
+    const timers = [];
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+    at(600, () => setIntroTagOn(true));
+    INTRO_PANELS.forEach((_, i) => {
+      at(1800 + i * 1900, () => {
+        setIntroPanelsOn((prev) => prev.map((v, idx) => (idx === i ? true : v)));
+        if (introFlashRef.current) {
+          introFlashRef.current.classList.remove('go');
+          void introFlashRef.current.offsetWidth;
+          introFlashRef.current.classList.add('go');
+        }
+      });
+    });
+    at(1800 + 3 * 1900 + 900, () => {
+      setIntroFinal(true);
+      setIntroTagOn(false);
+    });
+    introTimersRef.current = timers;
+
+    const canvas = introCanvasRef.current;
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let rafId = 0;
+
+    const onResize = () => {
+      if (!canvas) return;
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+
+    if (canvas && ctx) {
+      onResize();
+      window.addEventListener('resize', onResize);
+      const particles = Array.from({ length: 70 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2 + 0.5,
+        v: Math.random() * 0.6 + 0.2,
+        d: Math.random() * 6,
+      }));
+      const loop = (t) => {
+        ctx.clearRect(0, 0, width, height);
+        particles.forEach((p) => {
+          p.y -= p.v;
+          p.x += Math.sin(t / 900 + p.d) * 0.4;
+          if (p.y < -10) {
+            p.y = height + 10;
+            p.x = Math.random() * width;
+          }
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(224,170,90,${0.25 + 0.35 * Math.sin(t / 500 + p.d)})`;
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    }
+
+    return () => {
+      timers.forEach(clearTimeout);
+      introTimersRef.current = [];
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [showIntro]);
 
   useEffect(() => {
     return () => {
@@ -194,13 +282,27 @@ export default function Register() {
   }, []);
 
   useEffect(() => {
-    if (slide !== 0 && slide !== 2) return undefined;
+    if (showIntro || (slide !== 0 && slide !== 2)) return undefined;
     const timer = setTimeout(() => {
       const target = slide === 0 ? nameRef.current : titleRef.current;
       if (target) target.focus();
     }, 350);
     return () => clearTimeout(timer);
-  }, [slide]);
+  }, [showIntro, slide]);
+
+  const handleSkipIntro = () => {
+    introTimersRef.current.forEach(clearTimeout);
+    introTimersRef.current = [];
+    setIntroPanelsOn([true, true, true]);
+    setIntroFinal(true);
+    setIntroTagOn(false);
+  };
+
+  const handleEnterFromIntro = () => {
+    introTimersRef.current.forEach(clearTimeout);
+    introTimersRef.current = [];
+    setShowIntro(false);
+  };
 
   const handleStep0 = () => {
     if (!name.trim() || !clan.trim()) {
@@ -429,6 +531,55 @@ export default function Register() {
 
   return (
     <div className="register-page">
+      {showIntro && (
+        <div className="reg-intro">
+          <div className="intro-fog" />
+          <canvas ref={introCanvasRef} />
+          {!introFinal && (
+            <button
+              className="intro-skip"
+              type="button"
+              onClick={handleSkipIntro}
+            >
+              SKIP ▸
+            </button>
+          )}
+          <div className={`intro-tag${introTagOn ? ' on' : ''}`}>
+            THREE BLOODLINES · ONE LEGACY
+          </div>
+          <div className={`intro-stage${introFinal ? ' final' : ''}`}>
+            {INTRO_PANELS.map((panel, idx) => (
+              <div
+                key={panel.roman}
+                className={`intro-panel${introPanelsOn[idx] ? ' on' : ''}`}
+              >
+                <div className="intro-cap">
+                  <b>{panel.roman}</b>
+                  {panel.label}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="intro-flash" ref={introFlashRef} />
+          <div className="intro-vig" />
+          <div className={`intro-title${introFinal ? ' on' : ''}`}>
+            <h1>
+              THE
+              <br />
+              BELMONTS
+            </h1>
+            <p>PROJECT SHOWCASE</p>
+            <button
+              className="intro-btn"
+              type="button"
+              onClick={handleEnterFromIntro}
+            >
+              ENTER THE REALM
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="reg-land">
         <svg viewBox="0 0 1200 400" preserveAspectRatio="none">
           <path
