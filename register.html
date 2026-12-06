@@ -657,7 +657,9 @@
 
     <script>
         (function () {
-            // Paste your deployed Google Apps Script Web App URL (from google-apps-script.gs) below:
+            var SUPABASE_URL = 'https://xzkjltoglnitsgiryjqj.supabase.co';
+            var SUPABASE_KEY = 'sb_publishable_VQL1RpHSUCi8R6c0hQxjhA_Ia_hvEh-';
+            // Optional: also paste your Google Apps Script Web App URL (from google-apps-script.gs) below:
             var GOOGLE_SCRIPT_URL = '';
             var STORAGE_KEY = 'belmonts_showcase_registrations_v1';
             var MAX_PER_SLOT = 8;
@@ -681,9 +683,55 @@
                 return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
                     pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
             }
+            function isSupabaseConfigured() {
+                var u = (SUPABASE_URL || '').trim();
+                var k = (SUPABASE_KEY || '').trim();
+                return Boolean(u && k && /^https?:\/\//i.test(u));
+            }
             function isSheetConfigured() {
                 var u = (GOOGLE_SCRIPT_URL || '').trim();
                 return Boolean(u && /^https?:\/\/.+/i.test(u) && u.indexOf('PASTE_') === -1);
+            }
+            function supabaseRpc(fnName, params) {
+                var key = SUPABASE_KEY.trim();
+                var headers = {
+                    'Content-Type': 'application/json',
+                    'apikey': key
+                };
+                if (key.indexOf('eyJ') === 0) {
+                    headers['Authorization'] = 'Bearer ' + key;
+                }
+                return fetch(SUPABASE_URL.trim() + '/rest/v1/rpc/' + fnName, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(params || {})
+                }).then(function (res) {
+                    return res.text().then(function (txt) {
+                        var data = null;
+                        try { data = txt ? JSON.parse(txt) : null; } catch (err) {}
+                        if (!res.ok) {
+                            throw new Error((data && (data.message || data.error)) || ('HTTP ' + res.status));
+                        }
+                        return data;
+                    });
+                });
+            }
+            function normalizeCounts(rawCounts) {
+                var counts = {};
+                if (Array.isArray(rawCounts)) {
+                    rawCounts.forEach(function (row) {
+                        if (row && row.slot) {
+                            counts[row.slot] = Number(row.booked_count) || 0;
+                        }
+                    });
+                    return counts;
+                }
+                if (rawCounts && typeof rawCounts === 'object') {
+                    Object.keys(rawCounts).forEach(function (key) {
+                        counts[key] = Number(rawCounts[key]) || 0;
+                    });
+                }
+                return counts;
             }
             function loadLocalSlotCounts() {
                 var counts = {};
@@ -758,6 +806,16 @@
             }
 
             function refreshSlotCounts() {
+                if (isSupabaseConfigured()) {
+                    supabaseRpc('get_showcase_slot_counts', {})
+                        .then(function (data) {
+                            if (!Array.isArray(data)) return;
+                            slotCounts = normalizeCounts(data);
+                            updateSlotAvailabilityUI();
+                        })
+                        .catch(function () {});
+                    return;
+                }
                 if (!isSheetConfigured()) {
                     slotCounts = loadLocalSlotCounts();
                     updateSlotAvailabilityUI();
@@ -767,7 +825,7 @@
                     .then(function (res) { return res.ok ? res.json() : null; })
                     .then(function (data) {
                         if (!data || !data.ok || !data.counts) return;
-                        slotCounts = data.counts;
+                        slotCounts = normalizeCounts(data.counts);
                         if (typeof data.limit === 'number' && data.limit > 0) {
                             slotLimit = data.limit;
                         }
@@ -862,6 +920,61 @@
                     joined: 'Yes'
                 };
 
+                if (isSupabaseConfigured()) {
+                    btn.disabled = true;
+                    btn.textContent = 'SEALING...';
+                    supabaseRpc('register_showcase_slot', {
+                        p_name: entry.name,
+                        p_clan: entry.clan,
+                        p_event_date: entry.date,
+                        p_time_slot: entry.timeSlot,
+                        p_teammate: entry.teammate,
+                        p_project_title: entry.title,
+                        p_git_url: entry.git
+                    })
+                        .then(function (data) {
+                            if (data && data.full) {
+                                if (data.counts) {
+                                    slotCounts = normalizeCounts(data.counts);
+                                } else {
+                                    refreshSlotCounts();
+                                }
+                                selectedTime = '';
+                                updateSlotAvailabilityUI();
+                                $('e1').textContent = 'That slot is full (' + slotLimit + '/' + slotLimit + '). Please pick another slot.';
+                                go(1);
+                                return;
+                            }
+                            if (!data || !data.ok) {
+                                throw new Error((data && data.error) || 'Registration failed');
+                            }
+                            if (data.counts) {
+                                slotCounts = normalizeCounts(data.counts);
+                            }
+                            if (isSheetConfigured()) {
+                                fetch(GOOGLE_SCRIPT_URL.trim(), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                    body: JSON.stringify(entry),
+                                    redirect: 'follow'
+                                }).catch(function () {});
+                            }
+                            saveLocalRow(entry);
+                            updateSlotAvailabilityUI();
+                            renderSummary(entry);
+                            go(3);
+                        })
+                        .catch(function (err) {
+                            console.error('Supabase registration failed:', err);
+                            e.textContent = 'Could not save registration. Check your connection and try again.';
+                        })
+                        .finally(function () {
+                            btn.disabled = false;
+                            btn.textContent = 'SEAL MY PLACE';
+                        });
+                    return;
+                }
+
                 if (!isSheetConfigured()) {
                     var localCounts = loadLocalSlotCounts();
                     if ((localCounts[slotKey] || 0) >= slotLimit) {
@@ -895,7 +1008,7 @@
                     .then(function (data) {
                         if (data && data.full) {
                             if (data.counts && typeof data.counts === 'object') {
-                                slotCounts = data.counts;
+                                slotCounts = normalizeCounts(data.counts);
                             } else {
                                 refreshSlotCounts();
                             }
@@ -910,7 +1023,7 @@
                         }
                         if (data.timestamp) entry.timestamp = data.timestamp;
                         if (data.counts && typeof data.counts === 'object') {
-                            slotCounts = data.counts;
+                            slotCounts = normalizeCounts(data.counts);
                         }
                         saveLocalRow(entry);
                         updateSlotAvailabilityUI();
