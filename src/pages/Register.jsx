@@ -665,23 +665,6 @@ export default function Register() {
         </div>
       )}
 
-      <div className="reg-land">
-        <svg viewBox="0 0 1200 400" preserveAspectRatio="none">
-          <path
-            d="M0 400V250l120-90 100 70 140-150 160 160 120-90 150 130 130-110 140 120 140-100v310z"
-            fill="#3a2f1d"
-          />
-          <path
-            d="M0 400V320l180-60 140 40 200-70 180 80 160-60 340 50v100z"
-            fill="#1d160b"
-          />
-          <path
-            d="M880 330v-90h20v-30h20v30h30v-60h22v60h30v-50h20v50h28v90z"
-            fill="#120d06"
-          />
-        </svg>
-      </div>
-
       <div className="reg-stage">
         <section className={`reg-slide${slide === 0 ? ' on' : ''}`}>
           <h1>THE BELMONTS</h1>

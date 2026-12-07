@@ -14,7 +14,13 @@
   overflow: hidden;
   font-family: 'Cormorant Garamond', Georgia, serif;
   color: var(--reg-parch);
-  background: radial-gradient(ellipse at 50% 30%, #8c7d5e 0%, #5d513b 45%, #241d12 100%);
+  background-color: #12060a;
+  background-image:
+    linear-gradient(to bottom, rgba(12, 6, 9, 0.42), rgba(12, 6, 9, 0.52)),
+    url('../assets/intro/showcase-bg.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
   color-scheme: dark;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -279,19 +285,6 @@
   .register-page .reg-intro .intro-cap b {
     font-size: 1.5rem;
   }
-}
-
-.register-page .reg-land {
-  position: fixed;
-  inset: auto 0 0 0;
-  height: 55%;
-  pointer-events: none;
-  opacity: 0.55;
-}
-
-.register-page .reg-land svg {
-  width: 100%;
-  height: 100%;
 }
 
 .register-page .reg-stage {
@@ -755,6 +748,10 @@
 }
 
 @media (max-width: 560px) {
+  .register-page {
+    background-position: 58% center;
+  }
+
   .register-page .reg-stage {
     padding: 16px 14px 60px;
   }
