@@ -9,6 +9,13 @@ import './Register.css';
 
 const SHOWCASE_DATES = ['December 19', 'December 20'];
 
+const SHOWCASE_CLANS = [
+  'THE BELMONTS',
+  'LUMINA',
+  'AURA 7F',
+  'Shadastria Adepti',
+];
+
 const TIME_SLOTS = [
   '7:00 PM – 7:30 PM',
   '7:30 PM – 8:00 PM',
@@ -102,7 +109,7 @@ export default function Register() {
 
   const [slide, setSlide] = useState(0);
   const [name, setName] = useState('');
-  const [clan, setClan] = useState('The Belmonts');
+  const [clan, setClan] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [title, setTitle] = useState('');
@@ -298,7 +305,7 @@ export default function Register() {
 
   const handleStep0 = () => {
     if (!name.trim() || !clan.trim()) {
-      setErr0('Enter your name and clan to proceed.');
+      setErr0('Enter your name and select your clan to proceed.');
       return;
     }
     setErr0('');
@@ -489,7 +496,7 @@ export default function Register() {
 
   const handleReset = () => {
     setName('');
-    setClan('The Belmonts');
+    setClan('');
     setSelectedDate('');
     setSelectedTime('');
     setTitle('');
@@ -606,16 +613,24 @@ export default function Register() {
             <label className="reg-f" htmlFor="reg-clan">
               YOUR CLAN
             </label>
-            <input
+            <select
               id="reg-clan"
-              type="text"
-              autoComplete="off"
+              className={!clan ? 'placeholder' : ''}
               value={clan}
-              onChange={(e) => setClan(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleStep0();
+              onChange={(e) => {
+                setClan(e.target.value);
+                if (err0) setErr0('');
               }}
-            />
+            >
+              <option value="" disabled>
+                Select your clan
+              </option>
+              {SHOWCASE_CLANS.map((clanOption) => (
+                <option key={clanOption} value={clanOption}>
+                  {clanOption}
+                </option>
+              ))}
+            </select>
             <div className="reg-err">{err0}</div>
             <button className="reg-btn" type="button" onClick={handleStep0}>
               ENTER THE REALM

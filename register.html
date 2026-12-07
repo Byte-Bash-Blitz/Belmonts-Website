@@ -186,7 +186,8 @@
         }
 
         input[type=text],
-        input[type=url] {
+        input[type=url],
+        select {
             width: 100%;
             background: rgba(0, 0, 0, .35);
             border: 1px solid var(--gold-d);
@@ -197,7 +198,26 @@
             outline: none
         }
 
+        select {
+            cursor: pointer;
+            appearance: none;
+            padding-right: 40px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23d3a85f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center
+        }
+
+        select.empty {
+            color: #7d7360
+        }
+
+        select option {
+            background: #1b160d;
+            color: var(--parch)
+        }
+
         input:focus-visible,
+        select:focus-visible,
         button:focus-visible,
         .slot:focus-visible,
         .date-btn:focus-visible,
@@ -519,7 +539,8 @@
             }
 
             input[type=text],
-            input[type=url] {
+            input[type=url],
+            select {
                 font-size: 18px
             }
 
@@ -869,7 +890,13 @@
                 <label class="f" for="name">YOUR NAME</label>
                 <input id="name" type="text" placeholder="Enter your name" autocomplete="name">
                 <label class="f" for="clan">YOUR CLAN</label>
-                <input id="clan" type="text" value="The Belmonts" autocomplete="off">
+                <select id="clan" class="empty">
+                    <option value="" disabled selected>Select your clan</option>
+                    <option value="THE BELMONTS">THE BELMONTS</option>
+                    <option value="LUMINA">LUMINA</option>
+                    <option value="AURA 7F">AURA 7F</option>
+                    <option value="Shadastria Adepti">Shadastria Adepti</option>
+                </select>
                 <div class="err" id="e0"></div>
                 <button class="btn" id="n0">ENTER THE REALM</button>
             </div>
@@ -1210,13 +1237,17 @@
 
             function next0() {
                 var n = $('name').value.trim(), c = $('clan').value.trim();
-                if (!n || !c) { $('e0').textContent = 'Enter your name and clan to proceed.'; return }
+                if (!n || !c) { $('e0').textContent = 'Enter your name and select your clan to proceed.'; return }
                 $('e0').textContent = '';
                 refreshSlotCounts();
                 go(1);
             }
+            $('clan').onchange = function () {
+                $('clan').classList.toggle('empty', !$('clan').value);
+                if ($('e0').textContent) $('e0').textContent = '';
+            };
             $('n0').onclick = next0;
-            $('name').onkeydown = $('clan').onkeydown = function (e) { if (e.key === 'Enter') next0() };
+            $('name').onkeydown = function (e) { if (e.key === 'Enter') next0() };
             [].forEach.call(document.querySelectorAll('[data-back]'), function (b) {
                 b.onclick = function () {
                     if (cur === 2) refreshSlotCounts();
@@ -1366,7 +1397,8 @@
             };
             $('again').onclick = function () {
                 $('name').value = '';
-                $('clan').value = 'The Belmonts';
+                $('clan').value = '';
+                $('clan').classList.add('empty');
                 $('title').value = '';
                 $('git').value = '';
                 $('mate').value = '';
