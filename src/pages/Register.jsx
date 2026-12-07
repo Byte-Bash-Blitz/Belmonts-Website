@@ -5,6 +5,7 @@ import {
   STORAGE_KEY,
 } from '../config/registerConfig';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import confirmPortrait from '../assets/intro/confirmed-portrait.jpg';
 import './Register.css';
 
 const SHOWCASE_DATES = ['December 19', 'December 20'];
@@ -15,6 +16,8 @@ const SHOWCASE_CLANS = [
   'AURA 7F',
   'Shadastria Adepti',
 ];
+
+const CONFIRM_QUOTE = '“I will see everyone at project showcase time.”';
 
 const TIME_SLOTS = [
   '7:00 PM – 7:30 PM',
@@ -127,6 +130,7 @@ export default function Register() {
   const [err2, setErr2] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedEntry, setSubmittedEntry] = useState(null);
+  const [typedQuote, setTypedQuote] = useState('');
 
   const nameRef = useRef(null);
   const titleRef = useRef(null);
@@ -134,6 +138,7 @@ export default function Register() {
   const introCanvasRef = useRef(null);
   const introFlashRef = useRef(null);
   const introTimersRef = useRef([]);
+  const confirmCanvasRef = useRef(null);
 
   const fetchRemoteCounts = useCallback(async () => {
     if (isSupabaseConfigured && supabase) {
@@ -169,13 +174,17 @@ export default function Register() {
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = showIntro
-      ? 'The Belmonts · Intro'
-      : 'The Belmonts · Project Showcase';
+    if (showIntro) {
+      document.title = 'The Belmonts · Intro';
+    } else if (slide === 3) {
+      document.title = "You're registered — Project Showcase";
+    } else {
+      document.title = 'The Belmonts · Project Showcase';
+    }
     return () => {
       document.title = prevTitle;
     };
-  }, [showIntro]);
+  }, [showIntro, slide]);
 
   useEffect(() => {
     if (!showIntro) return undefined;
@@ -295,6 +304,88 @@ export default function Register() {
       if (target) target.focus();
     }, 350);
     return () => clearTimeout(timer);
+  }, [showIntro, slide]);
+
+  useEffect(() => {
+    if (showIntro || slide !== 3) return undefined;
+
+    const reduce =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let typeTimer = 0;
+    let charIdx = 0;
+    const startDelay = reduce ? 0 : 1100;
+
+    typeTimer = setTimeout(function tick() {
+      if (reduce) {
+        setTypedQuote(CONFIRM_QUOTE);
+        return;
+      }
+      charIdx += 1;
+      setTypedQuote(CONFIRM_QUOTE.slice(0, charIdx));
+      if (charIdx < CONFIRM_QUOTE.length) {
+        typeTimer = setTimeout(tick, 45 + Math.random() * 50);
+      }
+    }, startDelay);
+
+    let rafId = 0;
+    const canvas = confirmCanvasRef.current;
+    const ctx = !reduce && canvas ? canvas.getContext('2d') : null;
+    let width = 0;
+    let height = 0;
+
+    const resize = () => {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.width = Math.max(1, rect.width * dpr);
+      height = canvas.height = Math.max(1, rect.height * dpr);
+    };
+
+    if (canvas && ctx) {
+      resize();
+      window.addEventListener('resize', resize);
+      const makeEmber = (init) => ({
+        x: Math.random() * width,
+        y: init ? Math.random() * height : height + 10,
+        r: (Math.random() * 2 + 0.8) * (width / 500),
+        vy: -(Math.random() * 0.7 + 0.25) * (height / 700),
+        vx: (Math.random() - 0.5) * 0.3,
+        p: Math.random() * 6.28,
+        a: Math.random() * 0.6 + 0.3,
+      });
+      const particles = Array.from({ length: 45 }, () => makeEmber(true));
+      const loop = () => {
+        ctx.clearRect(0, 0, width, height);
+        for (let k = 0; k < particles.length; k += 1) {
+          const p = particles[k];
+          p.y += p.vy;
+          p.p += 0.03;
+          p.x += p.vx + Math.sin(p.p) * 0.4;
+          if (p.y < -10) {
+            particles[k] = makeEmber(false);
+            continue;
+          }
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+          grad.addColorStop(0, `rgba(255,90,70,${p.a})`);
+          grad.addColorStop(1, 'rgba(255,30,30,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    }
+
+    return () => {
+      if (typeTimer) clearTimeout(typeTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
   }, [showIntro, slide]);
 
   const handleEnterFromIntro = () => {
@@ -424,8 +515,7 @@ export default function Register() {
           }).catch(() => {});
         }
         saveLocalRow(entry);
-        setSubmittedEntry(entry);
-        setSlide(3);
+        finishConfirmation(entry);
       } catch (err) {
         console.error('Supabase registration failed:', err);
         setErr2('Could not save registration. Check your connection and try again.');
@@ -446,8 +536,7 @@ export default function Register() {
       }
       saveLocalRow(entry);
       setSlotCounts(loadLocalSlotCounts());
-      setSubmittedEntry(entry);
-      setSlide(3);
+      finishConfirmation(entry);
       return;
     }
 
@@ -484,8 +573,7 @@ export default function Register() {
         setSlotCounts(normalizeCounts(data.counts));
       }
       saveLocalRow(entry);
-      setSubmittedEntry(entry);
-      setSlide(3);
+      finishConfirmation(entry);
     } catch (err) {
       console.error('Google Sheet sync failed:', err);
       setErr2('Could not save to Google Sheet. Check your connection and try again.');
@@ -493,6 +581,12 @@ export default function Register() {
       setSubmitting(false);
     }
   };
+
+  function finishConfirmation(confirmedEntry) {
+    setSubmittedEntry(confirmedEntry);
+    setTypedQuote('');
+    setSlide(3);
+  }
 
   const handleReset = () => {
     setName('');
@@ -506,6 +600,7 @@ export default function Register() {
     setErr1('');
     setErr2('');
     setSubmittedEntry(null);
+    setTypedQuote('');
     if (isRemoteConfigured()) {
       fetchRemoteCounts();
     } else {
@@ -780,30 +875,79 @@ export default function Register() {
             </button>
           </div>
         </section>
-
-        <section className={`reg-slide${slide === 3 ? ' on' : ''}`}>
-          <div className="reg-seal">
-            <svg viewBox="0 0 24 24">
-              <path d="M4 12.5l5 5L20 6.5" />
-            </svg>
-          </div>
-          <h2>YOU ARE ON THE ROLL</h2>
-          <p className="reg-sub compact">Forged in honor · Bound by legacy</p>
-          <div className="reg-panel">
-            <div className="reg-sum">
-              {summaryRows.map(([label, val]) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <span>{val}</span>
-                </div>
-              ))}
-            </div>
-            <button className="reg-btn" type="button" onClick={handleReset}>
-              BACK TO HOME
-            </button>
-          </div>
-        </section>
       </div>
+
+      {!showIntro && slide === 3 && (
+        <main className="reg-confirm">
+          <div
+            className="reg-confirm-bat"
+            style={{ top: '12%', '--dy': '-80px', animationDuration: '11s' }}
+          />
+          <div
+            className="reg-confirm-bat"
+            style={{
+              top: '30%',
+              '--dy': '60px',
+              animationDuration: '15s',
+              animationDelay: '3s',
+            }}
+          />
+          <div
+            className="reg-confirm-bat"
+            style={{
+              top: '55%',
+              '--dy': '-120px',
+              animationDuration: '13s',
+              animationDelay: '7s',
+            }}
+          />
+          <div className="reg-confirm-wrap">
+            <div className="reg-confirm-portrait">
+              <img
+                src={confirmPortrait}
+                alt="A white-haired vampire woman in a crimson gown, smiling in front of a red stained-glass window"
+              />
+              <div className="reg-confirm-glow" />
+              <i className="reg-confirm-eye a" />
+              <i className="reg-confirm-eye b" />
+              <i className="reg-confirm-drip" />
+              <canvas className="reg-confirm-fx" ref={confirmCanvasRef} />
+              <div className="reg-confirm-vig" />
+            </div>
+            <section className="reg-confirm-bubble" aria-live="polite">
+              <p className="reg-confirm-status">
+                <i />
+                Registration confirmed
+              </p>
+              <h1>You&apos;re in. Welcome.</h1>
+              <p className="reg-confirm-say">
+                <span>{typedQuote}</span>
+                <span className="reg-confirm-cursor" />
+              </p>
+              {summaryRows.length > 0 && (
+                <div className="reg-confirm-sum">
+                  {summaryRows.map(([label, val]) => (
+                    <div key={label}>
+                      <span>{label}</span>
+                      <span>{val}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="reg-confirm-meta">
+                Your spot is saved. Keep an eye on your inbox for the schedule.
+              </p>
+              <button
+                className="reg-confirm-cta"
+                type="button"
+                onClick={handleReset}
+              >
+                Back to home
+              </button>
+            </section>
+          </div>
+        </main>
+      )}
 
       <div className="reg-dots">
         {[0, 1, 2, 3].map((idx) => (
