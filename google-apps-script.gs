@@ -18,7 +18,7 @@
 
 var SPREADSHEET_ID = '1A7kBiUj0nUuBIuubOgvp6gSrz2XGtLf4hVetSUs0rjM';
 var TARGET_GID = 0;
-var MAX_PER_SLOT = 8;
+var MAX_PER_SLOT = 5;
 var HEADERS = [
   'Timestamp',
   'Name',
