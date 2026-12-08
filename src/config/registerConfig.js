@@ -6,4 +6,4 @@ export const GOOGLE_SHEET_URL =
 
 export const STORAGE_KEY = 'belmonts_showcase_registrations_v1';
 
-export const MAX_PER_SLOT = 8;
+export const MAX_PER_SLOT = 5;

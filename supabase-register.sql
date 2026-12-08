@@ -35,8 +35,8 @@ begin
     from public.showcase_registrations
    where slot = new.slot;
 
-  if v_count >= 8 then
-    raise exception 'SLOT_FULL: % has reached the maximum of 8 registrations', new.slot
+  if v_count >= 5 then
+    raise exception 'SLOT_FULL: % has reached the maximum of 5 registrations', new.slot
       using errcode = 'P0001';
   end if;
 
@@ -115,7 +115,7 @@ begin
     'id', v_row.id,
     'created_at', v_row.created_at,
     'counts', v_counts,
-    'limit', 8
+    'limit', 5
   );
 exception
   when sqlstate 'P0001' then
@@ -127,8 +127,8 @@ exception
       'ok', false,
       'full', true,
       'counts', v_counts,
-      'limit', 8,
-      'error', 'This time slot is full (8/8). Please choose another slot.'
+      'limit', 5,
+      'error', 'This time slot is full (5/5). Please choose another slot.'
     );
 end;
 $$;
