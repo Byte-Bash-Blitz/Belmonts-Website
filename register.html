@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -222,6 +221,11 @@
             color: #7d7360
         }
 
+        input:disabled {
+            opacity: .45;
+            cursor: not-allowed
+        }
+
         .err {
             color: #e0907a;
             font-size: 16px;
@@ -429,6 +433,17 @@
         .pledge input:focus-visible+.box {
             outline: 2px solid var(--parch);
             outline-offset: 2px
+        }
+
+        .pledge.compact {
+            margin-top: 10px;
+            font-size: 18px;
+            color: var(--mist)
+        }
+
+        .pledge.compact .box {
+            width: 24px;
+            height: 24px
         }
 
         .sum {
@@ -1279,8 +1294,15 @@
             <div class="panel">
                 <label class="f" for="title">PROJECT TITLE</label>
                 <input id="title" type="text" placeholder="Name of your project" autocomplete="off">
-                <label class="f" for="git">GIT URL</label>
+                <label class="f" for="git">GIT URL (OPTIONAL)</label>
                 <input id="git" type="url" placeholder="https://github.com/you/project" autocomplete="off">
+                <label class="pledge compact" for="noGit">
+                    <input type="checkbox" id="noGit">
+                    <span class="box"><svg viewBox="0 0 24 24">
+                            <path d="M4 12.5l5 5L20 6.5" />
+                        </svg></span>
+                    <span>No GitHub repo yet</span>
+                </label>
                 <label class="f" for="mate">CHOOSE A TEAMMATE (OPTIONAL)</label>
                 <input id="mate" type="text" placeholder="Enter teammate name or leave empty"
                     autocomplete="off">
@@ -1324,7 +1346,6 @@
             var GOOGLE_SCRIPT_URL = '';
             var STORAGE_KEY = 'belmonts_showcase_registrations_v1';
             var MAX_PER_SLOT = 5;
-
             var TIME_SLOTS = [
                 '7:00 PM – 7:30 PM',
                 '7:30 PM – 8:00 PM',
@@ -1333,7 +1354,6 @@
                 '9:00 PM – 9:30 PM',
                 '9:30 PM – 10:00 PM'
             ];
-
             var S = [].slice.call(document.querySelectorAll('.slide')), D = [].slice.call(document.querySelectorAll('#dots b')), cur = 0, selectedDate = '', selectedTime = '', slotTimer = null, slotLimit = MAX_PER_SLOT, slotCounts = {}, introDone = false;
             var $ = function (id) { return document.getElementById(id) };
             (function initIntro() {
@@ -1555,9 +1575,9 @@
                     ['CLAN', entry.clan],
                     ['DATE', entry.date],
                     ['TIME SLOT', entry.timeSlot],
-                    ['PROJECT', entry.title],
-                    ['GIT URL', entry.git]
+                    ['PROJECT', entry.title]
                 ];
+                if (entry.git) rows.push(['GIT URL', entry.git]);
                 if (entry.teammate) rows.splice(4, 0, ['TEAMMATE', entry.teammate]);
                 var sum = $('sum'); sum.innerHTML = '';
                 rows.forEach(function (r) { var d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = r[0]; b.textContent = r[1]; d.appendChild(a); d.appendChild(b); sum.appendChild(d) });
@@ -1690,11 +1710,15 @@
                     go(cur - 1);
                 };
             });
+            $('noGit').onchange = function () {
+                $('git').disabled = $('noGit').checked;
+                if ($('e2').textContent) $('e2').textContent = '';
+            };
             $('n2').onclick = function () {
-                var btn = $('n2'), t = $('title').value.trim(), g = $('git').value.trim(), e = $('e2');
+                var btn = $('n2'), t = $('title').value.trim(), g = $('noGit').checked ? '' : $('git').value.trim(), e = $('e2');
                 if (!selectedDate || !selectedTime) { e.textContent = 'Pick a date and time slot first.'; return }
                 if (!t) { e.textContent = 'Add your project title.'; return }
-                if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(g)) { e.textContent = 'Enter a valid Git URL starting with https://'; return }
+                if (g && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(g)) { e.textContent = 'Enter a valid Git URL starting with https://, or check "No GitHub repo yet".'; return }
                 if (!$('join').checked) { e.textContent = 'Tick the box to join the showcase.'; return }
                 e.textContent = '';
 
@@ -1837,6 +1861,8 @@
                 $('clan').classList.add('empty');
                 $('title').value = '';
                 $('git').value = '';
+                $('git').disabled = false;
+                $('noGit').checked = false;
                 $('mate').value = '';
                 $('join').checked = false;
                 $('e1').textContent = '';
