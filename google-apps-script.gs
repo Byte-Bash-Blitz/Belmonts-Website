@@ -143,7 +143,7 @@ function doPost(e) {
   var git = String(data.git || '').trim();
   var joined = String(data.joined || 'Yes').trim();
 
-  if (!name || !clan || !slot || !title || !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(git)) {
+  if (!name || !clan || !slot || !title || (git && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(git))) {
     return jsonResponse_({
       ok: false,
       error: 'Missing or invalid registration fields.'

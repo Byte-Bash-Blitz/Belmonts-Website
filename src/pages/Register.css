@@ -460,6 +460,11 @@
   color: #7d7360;
 }
 
+.register-page input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .register-page .reg-err {
   color: #e0907a;
   font-size: 16px;
@@ -670,6 +675,17 @@
 .register-page .reg-pledge input:focus-visible + .reg-box {
   outline: 2px solid var(--reg-parch);
   outline-offset: 2px;
+}
+
+.register-page .reg-pledge.compact {
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--reg-mist);
+}
+
+.register-page .reg-pledge.compact .reg-box {
+  width: 24px;
+  height: 24px;
 }
 
 .register-page .reg-sum {

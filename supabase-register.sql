@@ -10,10 +10,18 @@ create table if not exists public.showcase_registrations (
   slot text not null check (char_length(trim(slot)) > 0),
   teammate text not null default '',
   project_title text not null check (char_length(trim(project_title)) > 0),
-  git_url text not null check (git_url ~* '^https?://[^[:space:].]+\.[^[:space:]]+$'),
+  git_url text not null default '' check (git_url = '' or git_url ~* '^https?://[^[:space:].]+\.[^[:space:]]+$'),
   joined boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+alter table public.showcase_registrations
+  alter column git_url set default '';
+alter table public.showcase_registrations
+  drop constraint if exists showcase_registrations_git_url_check;
+alter table public.showcase_registrations
+  add constraint showcase_registrations_git_url_check
+  check (git_url = '' or git_url ~* '^https?://[^[:space:].]+\.[^[:space:]]+$');
 
 create index if not exists idx_showcase_registrations_slot
   on public.showcase_registrations (slot);
