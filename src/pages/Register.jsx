@@ -117,6 +117,7 @@ export default function Register() {
   const [selectedTime, setSelectedTime] = useState('');
   const [title, setTitle] = useState('');
   const [git, setGit] = useState('');
+  const [noGitRepo, setNoGitRepo] = useState(false);
   const [mate, setMate] = useState('');
   const [joined, setJoined] = useState(false);
 
@@ -440,7 +441,7 @@ export default function Register() {
 
   const handleSubmit = async () => {
     const cleanTitle = title.trim();
-    const cleanGit = git.trim();
+    const cleanGit = noGitRepo ? '' : git.trim();
 
     if (!selectedDate || !selectedTime) {
       setErr2('Pick a date and time slot first.');
@@ -450,8 +451,8 @@ export default function Register() {
       setErr2('Add your project title.');
       return;
     }
-    if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(cleanGit)) {
-      setErr2('Enter a valid Git URL starting with https://');
+    if (cleanGit && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(cleanGit)) {
+      setErr2('Enter a valid Git URL starting with https://, or check "No GitHub repo yet".');
       return;
     }
     if (!joined) {
@@ -595,6 +596,7 @@ export default function Register() {
     setSelectedTime('');
     setTitle('');
     setGit('');
+    setNoGitRepo(false);
     setMate('');
     setJoined(false);
     setErr1('');
@@ -619,7 +621,7 @@ export default function Register() {
           ? [['TEAMMATE', submittedEntry.teammate]]
           : []),
         ['PROJECT', submittedEntry.title],
-        ['GIT URL', submittedEntry.git],
+        ...(submittedEntry.git ? [['GIT URL', submittedEntry.git]] : []),
       ]
     : [];
 
@@ -798,16 +800,34 @@ export default function Register() {
               onChange={(e) => setTitle(e.target.value)}
             />
             <label className="reg-f" htmlFor="reg-git">
-              GIT URL
+              GIT URL (OPTIONAL)
             </label>
             <input
               id="reg-git"
               type="url"
               placeholder="https://github.com/you/project"
               autoComplete="off"
+              disabled={noGitRepo}
               value={git}
               onChange={(e) => setGit(e.target.value)}
             />
+            <label className="reg-pledge compact" htmlFor="reg-no-git">
+              <input
+                type="checkbox"
+                id="reg-no-git"
+                checked={noGitRepo}
+                onChange={(e) => {
+                  setNoGitRepo(e.target.checked);
+                  if (err2) setErr2('');
+                }}
+              />
+              <span className="reg-box">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 12.5l5 5L20 6.5" />
+                </svg>
+              </span>
+              <span>No GitHub repo yet</span>
+            </label>
             <label className="reg-f" htmlFor="reg-mate">
               CHOOSE A TEAMMATE (OPTIONAL)
             </label>
