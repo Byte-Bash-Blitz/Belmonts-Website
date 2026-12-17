@@ -17,8 +17,23 @@ create table if not exists public.showcase_registrations (
 
 alter table public.showcase_registrations
   alter column git_url set default '';
-alter table public.showcase_registrations
-  drop constraint if exists showcase_registrations_git_url_check;
+do $$
+declare
+  c record;
+begin
+  for c in
+    select con.conname
+    from pg_constraint con
+    join pg_attribute att
+      on att.attrelid = con.conrelid
+     and att.attnum = any(con.conkey)
+    where con.conrelid = 'public.showcase_registrations'::regclass
+      and con.contype = 'c'
+      and att.attname = 'git_url'
+  loop
+    execute format('alter table public.showcase_registrations drop constraint if exists %I', c.conname);
+  end loop;
+end $$;
 alter table public.showcase_registrations
   add constraint showcase_registrations_git_url_check
   check (git_url = '' or git_url ~* '^https?://[^[:space:].]+\.[^[:space:]]+$');

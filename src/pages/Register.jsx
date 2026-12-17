@@ -72,6 +72,21 @@ function normalizeCounts(rawCounts) {
   return counts;
 }
 
+const GENERIC_SAVE_ERROR =
+  'Could not save registration. Check your connection and try again.';
+
+function formatSupabaseError(err) {
+  const msg = err && typeof err.message === 'string' ? err.message.trim() : '';
+  if (!msg) return GENERIC_SAVE_ERROR;
+  if (/git_url/i.test(msg)) {
+    return 'Database still requires a Git URL. Re-run supabase-register.sql in Supabase SQL Editor, or enter a Git URL.';
+  }
+  if (/failed to fetch|networkerror|network request failed|load failed/i.test(msg)) {
+    return GENERIC_SAVE_ERROR;
+  }
+  return msg;
+}
+
 function loadLocalSlotCounts() {
   const counts = {};
   try {
@@ -519,7 +534,7 @@ export default function Register() {
         finishConfirmation(entry);
       } catch (err) {
         console.error('Supabase registration failed:', err);
-        setErr2('Could not save registration. Check your connection and try again.');
+        setErr2(formatSupabaseError(err));
       } finally {
         setSubmitting(false);
       }
