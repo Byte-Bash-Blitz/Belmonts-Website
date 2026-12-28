@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import backgroundImage from '../../assets/landing/Background.png';
 import foregroundImage from '../../assets/landing/Foreground.png';
+import foregroundBaseProto from '../../assets/landing/wind-proto/foreground-base.png';
+import bannerClothProto from '../../assets/landing/wind-proto/banner-cloth.png';
 import crestImage from '../../assets/belmonts-crest.png';
 import './Hero.css';
+
+// Flip to false to compare side-by-side against the untouched original Foreground.png
+const ENABLE_BANNER_WIND_PROTO = true;
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', href: '#hero' },
@@ -16,8 +21,58 @@ const NAV_ITEMS = [
 export default function Hero() {
   const [activeNav, setActiveNav] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const foregroundRef = useRef(null);
+  const bannerRef = useRef(null);
   const manualLockRef = useRef(null);
   const lockTimerRef = useRef(null);
+
+  // Pre-decode foreground (and prototype banner layer) before starting the entrance animation
+  useEffect(() => {
+    let cancelled = false;
+    const targets = [
+      foregroundRef.current,
+      ENABLE_BANNER_WIND_PROTO ? bannerRef.current : null,
+    ].filter(Boolean);
+
+    const startSequence = () => {
+      if (!cancelled) {
+        window.requestAnimationFrame(() => {
+          if (!cancelled) setIsReady(true);
+        });
+      }
+    };
+
+    if (targets.length === 0) {
+      startSequence();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const waitForImage = (img) =>
+      new Promise((resolve) => {
+        const decode = () => {
+          if (typeof img.decode === 'function') {
+            img.decode().then(resolve).catch(resolve);
+          } else {
+            resolve();
+          }
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          decode();
+        } else {
+          img.addEventListener('load', decode, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        }
+      });
+
+    Promise.all(targets.map(waitForImage)).then(startSequence);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const sections = NAV_ITEMS
@@ -168,21 +223,49 @@ export default function Hero() {
   };
 
   return (
-    <section id="hero" className="hero">
+    <section id="hero" className={`hero ${isReady ? 'is-ready' : ''}`}>
       <img
         src={backgroundImage}
         alt=""
         aria-hidden="true"
         draggable={false}
+        decoding="sync"
+        fetchPriority="high"
         className="hero-background"
       />
-      <img
-        src={foregroundImage}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="hero-foreground"
-      />
+      {ENABLE_BANNER_WIND_PROTO ? (
+        <div className="hero-foreground hero-foreground-stage" aria-hidden="true">
+          <img
+            ref={foregroundRef}
+            src={foregroundBaseProto}
+            alt=""
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+            className="hero-stage-img hero-foreground-base"
+          />
+          <img
+            ref={bannerRef}
+            src={bannerClothProto}
+            alt=""
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+            className="hero-stage-img hero-banner-cloth"
+          />
+        </div>
+      ) : (
+        <img
+          ref={foregroundRef}
+          src={foregroundImage}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+          fetchPriority="high"
+          className="hero-foreground"
+        />
+      )}
 
       <div className="hero-scrim" aria-hidden="true" />
 

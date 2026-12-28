@@ -22,6 +22,8 @@
   object-position: center;
   pointer-events: none;
   user-select: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .hero-background {
@@ -30,6 +32,42 @@
 
 .hero-foreground {
   z-index: 2;
+}
+
+/* Isolated banner wind prototype stage (exact 2016x1140 aspect ratio matching cover framing) */
+.hero-foreground-stage {
+  position: absolute;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(100vh * 2016 / 1140));
+  height: max(100%, calc(100vw * 1140 / 2016));
+  transform: translate(-50%, -50%) translateZ(0);
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+
+.hero-stage-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  backface-visibility: hidden;
+}
+
+.hero-foreground-base {
+  z-index: 1;
+}
+
+/* Pivot locked directly on the diagonal crossbar center (x=520/2016, y=318/1140) */
+.hero-banner-cloth {
+  z-index: 2;
+  transform-origin: 25.8% 27.9%;
+  transform: translateZ(0);
 }
 
 /* Subtle atmospheric scrim for text readability */
@@ -490,5 +528,165 @@
     min-width: 154px;
     padding: 0.68rem 1.4rem;
     font-size: 0.82rem;
+  }
+}
+
+/* =========================================================
+   Sequential Cinematic Entrance Animation (runs once on load)
+   Gated on .hero.is-ready after Foreground.png finishes decoding.
+   Stage 1: Background visible immediately (0.0s - 0.45s pause)
+   Stage 2: Foreground pure GPU opacity fade-in (0.45s - 1.55s)
+   Stage 3: Scrim, Navbar, and Hero content staggered reveal
+   ========================================================= */
+@keyframes heroFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes heroNavEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroContentEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Initial hidden state until foreground bitmap is decoded */
+.hero:not(.is-ready) .hero-foreground,
+.hero:not(.is-ready) .hero-scrim,
+.hero:not(.is-ready) .hero-nav,
+.hero:not(.is-ready) .hero-emblem,
+.hero:not(.is-ready) .hero-title,
+.hero:not(.is-ready) .hero-subtitle,
+.hero:not(.is-ready) .hero-divider,
+.hero:not(.is-ready) .hero-description,
+.hero:not(.is-ready) .hero-actions,
+.hero:not(.is-ready) .hero-scroll-indicator {
+  opacity: 0;
+}
+
+/* Stage 2: Foreground — pure opacity fade on dedicated GPU layer */
+.hero.is-ready .hero-foreground {
+  animation: heroFadeIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+  will-change: opacity;
+}
+
+/* Hanging banner gentle wind prototype (starts after foreground entrance completes at 1.55s) */
+@keyframes heroBannerWind {
+  0% {
+    transform: rotate(0deg) skewX(0deg) translateZ(0);
+  }
+  18% {
+    transform: rotate(-0.95deg) skewX(1.3deg) translateZ(0);
+  }
+  34% {
+    transform: rotate(-0.35deg) skewX(0.4deg) translateZ(0);
+  }
+  53% {
+    transform: rotate(-1.35deg) skewX(1.85deg) translateZ(0);
+  }
+  69% {
+    transform: rotate(-0.55deg) skewX(0.65deg) translateZ(0);
+  }
+  84% {
+    transform: rotate(0.45deg) skewX(-0.6deg) translateZ(0);
+  }
+  100% {
+    transform: rotate(0deg) skewX(0deg) translateZ(0);
+  }
+}
+
+.hero.is-ready .hero-banner-cloth {
+  animation: heroBannerWind 9.5s ease-in-out 1.6s infinite;
+  will-change: transform;
+}
+
+/* Stage 3: Readability scrim + Navigation + Staggered hero content */
+.hero.is-ready .hero-scrim {
+  animation: heroFadeIn 0.9s ease 1.5s both;
+}
+
+.hero.is-ready .hero-nav {
+  animation: heroNavEnter 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.55s both;
+}
+
+.hero.is-ready .hero-emblem {
+  animation: heroContentEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.65s both;
+}
+
+.hero.is-ready .hero-title {
+  animation: heroContentEnter 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.8s both;
+}
+
+.hero.is-ready .hero-subtitle {
+  animation: heroContentEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.95s both;
+}
+
+.hero.is-ready .hero-divider {
+  animation: heroFadeIn 0.75s ease 2.08s both;
+}
+
+.hero.is-ready .hero-description {
+  animation: heroContentEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) 2.18s both;
+}
+
+.hero.is-ready .hero-actions {
+  animation: heroContentEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) 2.32s both;
+}
+
+/* Fade only so the rotated-diamond transform stays intact */
+.hero.is-ready .hero-scroll-indicator {
+  animation: heroFadeIn 0.75s ease 2.45s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero:not(.is-ready) .hero-foreground,
+  .hero:not(.is-ready) .hero-scrim,
+  .hero:not(.is-ready) .hero-nav,
+  .hero:not(.is-ready) .hero-emblem,
+  .hero:not(.is-ready) .hero-title,
+  .hero:not(.is-ready) .hero-subtitle,
+  .hero:not(.is-ready) .hero-divider,
+  .hero:not(.is-ready) .hero-description,
+  .hero:not(.is-ready) .hero-actions,
+  .hero:not(.is-ready) .hero-scroll-indicator,
+  .hero.is-ready .hero-foreground,
+  .hero.is-ready .hero-banner-cloth,
+  .hero.is-ready .hero-scrim,
+  .hero.is-ready .hero-nav,
+  .hero.is-ready .hero-emblem,
+  .hero.is-ready .hero-title,
+  .hero.is-ready .hero-subtitle,
+  .hero.is-ready .hero-divider,
+  .hero.is-ready .hero-description,
+  .hero.is-ready .hero-actions,
+  .hero.is-ready .hero-scroll-indicator {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  .hero:not(.is-ready) .hero-scroll-indicator,
+  .hero.is-ready .hero-scroll-indicator {
+    transform: translateX(-50%) rotate(45deg);
   }
 }
