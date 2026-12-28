@@ -28,46 +28,6 @@ let clientInstance = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   },
 });
 
-export const initSupabase = (url, key) => {
-  const cleanUrl = (url || '').trim();
-  const cleanKey = (key || '').trim();
-  if (cleanUrl && cleanKey && cleanUrl.startsWith('http')) {
-    SUPABASE_URL = cleanUrl;
-    SUPABASE_ANON_KEY = cleanKey;
-    isSupabaseConfigured = true;
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('HYNA_SUPABASE_URL', cleanUrl);
-        localStorage.setItem('HYNA_SUPABASE_KEY', cleanKey);
-      } catch {}
-    }
-    clientInstance = createClient(cleanUrl, cleanKey, {
-      realtime: {
-        params: {
-          eventsPerSecond: 10,
-        },
-      },
-    });
-    return clientInstance;
-  }
-  return null;
-};
-
-export const syncConfigFromServer = async () => {
-  if (isSupabaseConfigured && clientInstance) return true;
-  try {
-    const res = await fetch('/api/quiz/config');
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.supabaseUrl && data.supabaseAnonKey && data.supabaseUrl.startsWith('http')) {
-        initSupabase(data.supabaseUrl, data.supabaseAnonKey);
-        return true;
-      }
-    }
-  } catch {}
-  return false;
-};
-
 // Proxy export so existing calls `supabase.from(...)` and methods work seamlessly
 export const supabase = new Proxy({}, {
   get(target, prop) {
