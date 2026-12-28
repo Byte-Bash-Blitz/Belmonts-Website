@@ -9,6 +9,44 @@ import './Hero.css';
 // Flip to false to compare side-by-side against the untouched original Foreground.png
 const ENABLE_BANNER_WIND_PROTO = true;
 
+// Subtle in-place breeze for hanging vine leaves baked into foreground-base.png.
+// Mirrored by --hero-vine-wind-duration and --hero-vine-wind-scale in Hero.css
+// (those CSS vars override these defaults on mount).
+const VINE_WIND_CONFIG = {
+  durationSec: 8,
+  scalePx: 3.2,
+  numOctaves: 1,
+  seed: 7,
+  baseFrequencyStart: '0.011 0.018',
+  baseFrequencyValues: '0.011 0.018;0.015 0.024;0.012 0.017;0.011 0.018',
+};
+
+// Feathered radial mask ellipses in exact 2016x1140 foreground-base.png coordinates.
+// White = leaf breeze displacement; outside ellipses = pure neutral gray (0px shift).
+const VINE_MASK_WIDTH = 2016;
+const VINE_MASK_HEIGHT = 1140;
+const VINE_MASK_REGIONS = [
+  // Left stone pillar / arch / hanging sprays (clear of banner rod, tassel & knight)
+  { id: 'L1', cx: 232, cy: 108, rx: 72, ry: 60, opacity: 0.9 },
+  { id: 'L2', cx: 190, cy: 290, rx: 92, ry: 82, opacity: 0.95 },
+  { id: 'L3', cx: 363, cy: 535, rx: 54, ry: 52, opacity: 1 },
+  { id: 'L4', cx: 190, cy: 522, rx: 64, ry: 56, opacity: 0.9 },
+  { id: 'L5', cx: 390, cy: 622, rx: 28, ry: 32, opacity: 0.95 },
+  { id: 'L6', cx: 338, cy: 668, rx: 48, ry: 42, opacity: 0.95 },
+  // Right framing pillar edge clusters protruding into open sky
+  { id: 'R1', cx: 1848, cy: 188, rx: 70, ry: 74, opacity: 1 },
+  { id: 'R2', cx: 1884, cy: 590, rx: 48, ry: 46, opacity: 0.95 },
+  { id: 'R3', cx: 1862, cy: 692, rx: 38, ry: 44, opacity: 0.95 },
+  { id: 'R4', cx: 1850, cy: 796, rx: 50, ry: 50, opacity: 0.9 },
+];
+
+const VINE_LEAF_MASK_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${VINE_MASK_WIDTH}" height="${VINE_MASK_HEIGHT}" viewBox="0 0 ${VINE_MASK_WIDTH} ${VINE_MASK_HEIGHT}"><defs><radialGradient id="vg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity="1"/><stop offset="55%" stop-color="#fff" stop-opacity="0.85"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${VINE_MASK_REGIONS.map(
+    ({ cx, cy, rx, ry, opacity }) =>
+      `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#vg)" fill-opacity="${opacity}"/>`
+  ).join('')}</svg>`
+)}`;
+
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', href: '#hero' },
   { id: 'introduction', label: 'Introduction', href: '#about' },
@@ -22,10 +60,57 @@ export default function Hero() {
   const [activeNav, setActiveNav] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+  const heroRef = useRef(null);
   const foregroundRef = useRef(null);
   const bannerRef = useRef(null);
+  const vineAnimateRef = useRef(null);
+  const vineDisplacementRef = useRef(null);
   const manualLockRef = useRef(null);
   const lockTimerRef = useRef(null);
+
+  // Sync vine breeze settings from CSS custom properties and respect reduced motion
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (heroEl) {
+      const styles = window.getComputedStyle(heroEl);
+      const rawDuration = styles.getPropertyValue('--hero-vine-wind-duration').trim();
+      const rawScale = styles.getPropertyValue('--hero-vine-wind-scale').trim();
+      const parsedDuration = rawDuration.endsWith('ms')
+        ? parseFloat(rawDuration) / 1000
+        : parseFloat(rawDuration);
+      const parsedScale = parseFloat(rawScale);
+
+      const durationSec =
+        Number.isFinite(parsedDuration) && parsedDuration > 0
+          ? parsedDuration
+          : VINE_WIND_CONFIG.durationSec;
+      const scalePx =
+        Number.isFinite(parsedScale) && parsedScale >= 0
+          ? parsedScale
+          : VINE_WIND_CONFIG.scalePx;
+
+      if (vineAnimateRef.current) {
+        vineAnimateRef.current.setAttribute('dur', `${durationSec}s`);
+      }
+      if (vineDisplacementRef.current) {
+        vineDisplacementRef.current.setAttribute(
+          'scale',
+          prefersReducedMotion ? '0' : `${scalePx}`
+        );
+      }
+    }
+
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handleChange = (event) => setPrefersReducedMotion(event.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [prefersReducedMotion]);
 
   // Pre-decode foreground (and prototype banner layer) before starting the entrance animation
   useEffect(() => {
@@ -223,7 +308,75 @@ export default function Hero() {
   };
 
   return (
-    <section id="hero" className={`hero ${isReady ? 'is-ready' : ''}`}>
+    <section ref={heroRef} id="hero" className={`hero ${isReady ? 'is-ready' : ''}`}>
+      {ENABLE_BANNER_WIND_PROTO && (
+        <svg className="hero-svg-defs" aria-hidden="true" focusable="false">
+          <defs>
+            <filter
+              id="hero-vine-breeze"
+              x="0%"
+              y="0%"
+              width="100%"
+              height="100%"
+              filterUnits="objectBoundingBox"
+              primitiveUnits="userSpaceOnUse"
+              colorInterpolationFilters="sRGB"
+            >
+              <feFlood floodColor="rgb(128, 128, 128)" floodOpacity="1" result="neutral" />
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency={VINE_WIND_CONFIG.baseFrequencyStart}
+                numOctaves={VINE_WIND_CONFIG.numOctaves}
+                seed={VINE_WIND_CONFIG.seed}
+                result="rawNoise"
+              >
+                {!prefersReducedMotion && (
+                  <animate
+                    ref={vineAnimateRef}
+                    attributeName="baseFrequency"
+                    values={VINE_WIND_CONFIG.baseFrequencyValues}
+                    dur={`${VINE_WIND_CONFIG.durationSec}s`}
+                    repeatCount="indefinite"
+                  />
+                )}
+              </feTurbulence>
+              <feColorMatrix
+                in="rawNoise"
+                type="matrix"
+                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1"
+                result="opaqueNoise"
+              />
+              <feImage
+                href={VINE_LEAF_MASK_URI}
+                x="0%"
+                y="0%"
+                width="100%"
+                height="100%"
+                preserveAspectRatio="none"
+                result="leafMask"
+              />
+              <feComposite
+                in="opaqueNoise"
+                in2="leafMask"
+                operator="in"
+                result="maskedNoise"
+              />
+              <feMerge result="dispMap">
+                <feMergeNode in="neutral" />
+                <feMergeNode in="maskedNoise" />
+              </feMerge>
+              <feDisplacementMap
+                ref={vineDisplacementRef}
+                in="SourceGraphic"
+                in2="dispMap"
+                scale={prefersReducedMotion ? 0 : VINE_WIND_CONFIG.scalePx}
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          </defs>
+        </svg>
+      )}
       <img
         src={backgroundImage}
         alt=""
