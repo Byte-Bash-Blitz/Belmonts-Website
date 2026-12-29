@@ -1,408 +1,525 @@
-.about {
-  position: relative;
-  min-height: 200vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
-  background: 
-    radial-gradient(ellipse at center, rgba(139, 115, 85, 0.15) 0%, transparent 70%),
-    linear-gradient(to bottom, #2a241e 0%, #3a342e 50%, #2a241e 100%);
-  overflow: visible;
-}
+/* =========================================================
+   Belmonts Clan — Cinematic Introduction Scroll Experience
+   Scoped strictly to #about / .about-scene
+   ========================================================= */
 
-.parchment-scroll {
-  position: relative;
-  width: min(900px, 90%);
-  max-width: 900px;
-  min-height: 80vh;
-  background: 
-    /* Aged spots and water stains */
-    radial-gradient(circle at 15% 20%, rgba(139, 100, 60, 0.15) 0%, transparent 25%),
-    radial-gradient(circle at 85% 30%, rgba(107, 70, 40, 0.12) 0%, transparent 30%),
-    radial-gradient(circle at 25% 80%, rgba(139, 100, 60, 0.1) 0%, transparent 28%),
-    radial-gradient(circle at 75% 75%, rgba(107, 70, 40, 0.08) 0%, transparent 32%),
-    /* Fine wrinkles and creases */
-    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="8" seed="2" result="noise" /><feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G" /></filter><rect width="400" height="400" fill="%23d4c5b0" filter="url(%23noise)" opacity="0.8"/></svg>'),
-    /* Paper texture overlay */
-    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="fiber"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="4" seed="1" /></filter><rect width="200" height="200" fill="%23e8dcc8" /><g opacity="0.15" filter="url(%23fiber)"><rect width="200" height="200" /></g></svg>'),
-    /* Base gradient - aged parchment color */
-    linear-gradient(180deg, 
-      #e8dcc8 0%, 
-      #e0d5bd 15%, 
-      #d8cdb5 35%, 
-      #d0c5ad 50%, 
-      #c9b9a1 65%, 
-      #c1b199 80%, 
-      #b8a890 100%);
-  background-size: 
-    100% 100%,
-    600px 600px,
-    300px 300px,
-    100%;
-  background-position: 
-    0 0,
-    0 0,
-    0 0,
-    0 0;
-  border: 2px solid #8b7355;
-  border-radius: 2px;
-  box-shadow: 
-    0 20px 60px rgba(0, 0, 0, 0.7),
-    inset 0 0 120px rgba(107, 70, 40, 0.2),
-    inset 0 0 40px rgba(212, 197, 176, 0.4),
-    inset -2px -2px 8px rgba(0, 0, 0, 0.15),
-    inset 2px 2px 8px rgba(255, 255, 255, 0.1);
-  transform-origin: top center;
-  will-change: transform;
-}
-
-/* Overlay for additional aging effects */
-.parchment-scroll::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background:
-    /* Fine crease lines */
-    repeating-linear-gradient(
-      90deg,
-      transparent 0px,
-      transparent 120px,
-      rgba(139, 100, 60, 0.08) 120px,
-      rgba(139, 100, 60, 0.08) 121px
-    ),
-    /* Vertical age lines */
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(107, 70, 40, 0.05) 25%,
-      rgba(107, 70, 40, 0.08) 50%,
-      rgba(107, 70, 40, 0.05) 75%,
-      transparent 100%
-    );
-  pointer-events: none;
-  z-index: 1;
-  border-radius: 2px;
-}
-
-.scroll-edge {
+.about-scene {
   position: relative;
   width: 100%;
-  height: 20px;
-  background: 
-    linear-gradient(90deg, transparent 0%, #c9b9a1 10%, #d4c5b0 50%, #c9b9a1 90%, transparent 100%),
-    repeating-linear-gradient(90deg, #8b7355 0px, transparent 2px, transparent 8px);
-  background-size: 100% 100%, 10px 100%;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-  box-shadow: 
-    inset 0 -1px 3px rgba(0, 0, 0, 0.4),
-    inset 0 1px 2px rgba(255, 255, 255, 0.2);
-}
-
-.top-edge {
-  margin-bottom: -1px;
-  clip-path: polygon(
-    0% 40%, 2% 35%, 5% 38%, 8% 32%, 12% 36%, 15% 30%, 
-    20% 35%, 25% 32%, 30% 37%, 35% 33%, 40% 38%, 45% 34%,
-    50% 36%, 55% 32%, 60% 37%, 65% 33%, 70% 35%, 75% 31%,
-    80% 36%, 85% 33%, 90% 38%, 95% 35%, 98% 37%, 100% 40%,
-    100% 100%, 0% 100%
-  );
-}
-
-.bottom-edge {
-  margin-top: -1px;
-  clip-path: polygon(
-    0% 0%, 100% 0%,
-    100% 60%, 98% 65%, 95% 62%, 90% 68%, 85% 64%, 80% 67%,
-    75% 63%, 70% 66%, 65% 62%, 60% 65%, 55% 61%, 50% 64%,
-    45% 60%, 40% 63%, 35% 59%, 30% 62%, 25% 58%, 20% 61%,
-    15% 57%, 10% 60%, 5% 56%, 2% 59%, 0% 60%
-  );
-}
-
-.scroll-content {
-  padding: 4rem 3rem;
-  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #0e0d0c;
   z-index: 2;
 }
 
-.wax-seal {
+/* Layers 1 & 2: Gothic corridor background + transparent arch foreground */
+.intro-layer {
   position: absolute;
-  top: -30px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px;
-  height: 60px;
-  background: 
-    radial-gradient(circle, #8b3d3d 0%, #6b2d2d 70%, #4b1d1d 100%);
-  border-radius: 50%;
-  box-shadow: 
-    0 4px 8px rgba(0, 0, 0, 0.5),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.4),
-    inset 0 2px 4px rgba(139, 61, 61, 0.3);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 50% 54%;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.intro-bg {
+  z-index: 1;
+}
+
+.intro-fg {
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+/* Layer 3: Soft atmospheric vignette for depth & legibility */
+.intro-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.38;
+  background:
+    radial-gradient(
+      ellipse 64% 62% at 50% 50%,
+      rgba(12, 10, 8, 0.25) 0%,
+      rgba(10, 8, 7, 0.62) 65%,
+      rgba(6, 5, 4, 0.88) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(8, 7, 6, 0.72) 0%,
+      rgba(8, 7, 6, 0.1) 18%,
+      rgba(8, 7, 6, 0.12) 82%,
+      rgba(8, 7, 6, 0.76) 100%
+    );
+}
+
+/* Scene 1: Entrance title framed inside the castle archway */
+.intro-entrance {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5.5rem 1.5rem 2rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.intro-eyebrow-rule {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10;
+  gap: 0.75rem;
+  width: min(260px, 60vw);
+  margin-bottom: 1rem;
 }
 
-.seal-icon {
-  font-size: 1.5rem;
-  color: #d4a574;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+.intro-eyebrow-rule span:first-child {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to left, rgba(212, 175, 108, 0.8), rgba(212, 175, 108, 0));
 }
 
-.scroll-title {
+.intro-eyebrow-rule span:last-child {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgba(212, 175, 108, 0.8), rgba(212, 175, 108, 0));
+}
+
+.intro-eyebrow-diamond {
+  font-size: 0.75rem;
+  color: #d9b677;
+  text-shadow: 0 0 10px rgba(217, 182, 119, 0.55);
+}
+
+.intro-heading {
   font-family: 'Cinzel', serif;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 700;
-  text-align: center;
-  color: #3a2f27;
-  margin: 120 0 3rem 0;
-  letter-spacing: 0.05em;
-  text-shadow: 
-    1px 1px 0px rgba(212, 197, 176, 0.4),
-    -1px -1px 0px rgba(107, 89, 69, 0.1);
+  font-size: clamp(2.1rem, 5.2vw, 4.4rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: 0.1em;
+  margin: 0;
+  max-width: 18ch;
+  background: linear-gradient(
+    to bottom,
+    #fff3d8 0%,
+    #e2c693 52%,
+    #b28c50 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter:
+    drop-shadow(0 4px 16px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 28px rgba(0, 0, 0, 0.65));
 }
 
-.scroll-text {
+.intro-scroll-cue {
+  margin-top: 1.5rem;
   font-family: 'Cinzel', serif;
-  line-height: 2;
+  font-size: 0.78rem;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  text-transform: uppercase;
+  color: rgba(226, 204, 166, 0.82);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
 }
 
-.manuscript-line {
-  font-size: clamp(1rem, 2vw, 1.15rem);
-  color: #2a1f16;
-  margin: 0 0 1.5rem 0;
-  text-align: justify;
-  text-indent: 2em;
-  letter-spacing: 0.02em;
-  font-weight: 400;
-}
-
-.manuscript-line .char {
-  display: inline-block;
-  opacity: 0;
-  transition: opacity 0.05s ease-out;
-}
-
-.ink-divider {
-  text-align: center;
-  font-size: 1.5rem;
-  color: #8b7355;
-  margin: 2rem 0;
-  opacity: 0.6;
-}
-
-.manuscript-quote {
-  font-style: italic;
-  text-indent: 0;
-  text-align: center;
-  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
-  color: #3a2f27;
-  margin: 2rem 0 1rem 0;
-  padding: 1rem 2rem;
-  border-left: 3px solid #8b7355;
-  border-right: 3px solid #8b7355;
-}
-
-.manuscript-signature {
-  text-align: right;
-  font-size: 0.95rem;
-  color: #5a4f47;
-  font-style: italic;
-  text-indent: 0;
-  margin: 0.5rem 0 0 0;
-}
-
-.dust-particles {
+/* Scene 3: Royal Chronicle Parchment Scroll */
+.chronicle-stage {
   position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5.5rem 1.25rem 2.25rem;
+  perspective: 1200px;
   pointer-events: none;
-  background-image: 
-    radial-gradient(circle, rgba(212, 197, 176, 0.3) 1px, transparent 1px),
-    radial-gradient(circle, rgba(212, 197, 176, 0.2) 1px, transparent 1px);
-  background-size: 50px 50px, 80px 80px;
-  background-position: 0 0, 40px 40px;
-  opacity: 0.3;
-  animation: dustFloat 20s linear infinite;
 }
 
-@keyframes dustFloat {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50px);
+.chronicle-scroll {
+  position: relative;
+  width: min(820px, 92vw);
+  pointer-events: auto;
+  transform-origin: top center;
+  filter: drop-shadow(0 28px 56px rgba(0, 0, 0, 0.82));
+  will-change: transform, opacity;
+}
+
+/* Gilded wooden scroll rollers */
+.scroll-roller {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(100% + 28px);
+  height: 24px;
+  margin-left: -14px;
+  z-index: 6;
+}
+
+.roller-rod {
+  flex: 1;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    #6e5435 0%,
+    #b6925c 24%,
+    #e5cc9b 40%,
+    #8c6c3f 64%,
+    #3d2c19 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 240, 205, 0.45),
+    0 5px 12px rgba(0, 0, 0, 0.65);
+}
+
+.roller-finial {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  background: radial-gradient(
+    circle at 38% 34%,
+    #f0d8a4 0%,
+    #b58f4f 45%,
+    #4c361a 90%
+  );
+  border: 1px solid rgba(255, 232, 180, 0.35);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+}
+
+.roller-finial-left {
+  border-radius: 8px 3px 3px 8px;
+  margin-right: -2px;
+}
+
+.roller-finial-right {
+  border-radius: 3px 8px 8px 3px;
+  margin-left: -2px;
+}
+
+.scroll-roller-top {
+  margin-bottom: -4px;
+}
+
+/* Wax seal sitting on top roller margin */
+.chronicle-wax-seal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -46%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #a8463e 0%,
+    #742722 58%,
+    #3e1210 100%
+  );
+  border: 2px solid rgba(196, 154, 88, 0.55);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.68),
+    inset 0 2px 4px rgba(255, 190, 175, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.55);
+  color: #e8cfa0;
+  font-size: 1.15rem;
+  z-index: 8;
+}
+
+/* Scroll unfurl paper container */
+.scroll-paper-area {
+  position: relative;
+  width: 100%;
+}
+
+.scroll-paper-mask {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  will-change: clip-path;
+}
+
+/* Bottom roller tracks the exact leading edge of the paper unfurl */
+.scroll-roller-bottom {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  transform: translateY(-50%);
+  will-change: top;
+}
+
+.roller-curl-shadow {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: -16px;
+  height: 18px;
+  background: linear-gradient(
+    to bottom,
+    rgba(25, 17, 10, 0) 0%,
+    rgba(25, 17, 10, 0.44) 100%
+  );
+  pointer-events: none;
+}
+
+/* Cylindrical coiled-parchment wrap around the bottom leading roller */
+.roller-paper-roll {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 50%;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    #bfa67f 0%,
+    #eadcc2 28%,
+    #d6c19b 58%,
+    #8f724a 88%,
+    #5c4629 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 246, 224, 0.5),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Antique parchment surface */
+.scroll-parchment {
+  position: relative;
+  width: 100%;
+  padding: clamp(2rem, 3.6vw, 3rem) clamp(1.5rem, 4.2vw, 3.5rem) clamp(1.85rem, 3.2vw, 2.6rem);
+  background:
+    radial-gradient(circle at 12% 16%, rgba(126, 86, 46, 0.16) 0%, transparent 32%),
+    radial-gradient(circle at 88% 22%, rgba(102, 68, 36, 0.14) 0%, transparent 34%),
+    radial-gradient(circle at 20% 84%, rgba(122, 82, 42, 0.15) 0%, transparent 36%),
+    radial-gradient(circle at 82% 86%, rgba(92, 62, 32, 0.18) 0%, transparent 36%),
+    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="p"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" seed="7"/></filter><rect width="220" height="220" filter="url(%23p)" opacity="0.065"/></svg>'),
+    linear-gradient(
+      180deg,
+      #dfd0b4 0%,
+      #eadcc2 12%,
+      #e6d7bb 50%,
+      #dccaa9 86%,
+      #cdb790 100%
+    );
+  border-left: 2px solid #7d623f;
+  border-right: 2px solid #7d623f;
+  box-shadow:
+    inset 0 18px 28px -10px rgba(38, 24, 12, 0.42),
+    inset 0 -18px 28px -10px rgba(38, 24, 12, 0.36),
+    inset 22px 0 34px -18px rgba(84, 58, 32, 0.38),
+    inset -22px 0 34px -18px rgba(84, 58, 32, 0.38);
+}
+
+/* Ornamental medieval double border inside the parchment */
+.parchment-border {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(112, 82, 46, 0.48);
+  outline: 1px solid rgba(162, 124, 68, 0.32);
+  outline-offset: 4px;
+  pointer-events: none;
+}
+
+.corner-mark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: #8c6a3a;
+  border-style: solid;
+  border-width: 0;
+}
+
+.corner-tl { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
+.corner-tr { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; }
+.corner-bl { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; }
+.corner-br { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+
+/* Chronicle typography */
+.chronicle-body {
+  position: relative;
+  z-index: 2;
+  max-width: 66ch;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.chronicle-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #2c2015;
+  margin: 0.4rem 0 1.25rem;
+  text-shadow: 0 1px 0 rgba(255, 245, 224, 0.55);
+}
+
+.chronicle-paragraph {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(0.95rem, 1.38vw, 1.12rem);
+  line-height: 1.58;
+  color: #2a1e13;
+  margin: 0 0 0.85rem;
+  text-align: center;
+}
+
+.chronicle-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.chronicle-divider {
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #8b6a38;
+  margin: 1rem 0;
+  text-shadow: 0 1px 0 rgba(255, 244, 218, 0.5);
+}
+
+.chronicle-creed {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.65rem 1.8rem 0.55rem;
+  border-left: 2px solid rgba(139, 106, 56, 0.55);
+  border-right: 2px solid rgba(139, 106, 56, 0.55);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(168, 130, 72, 0.1) 0%,
+    transparent 72%
+  );
+}
+
+.chronicle-quote {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.18rem, 2.2vw, 1.55rem);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: #362211;
+  margin: 0;
+  text-shadow: 0 1px 0 rgba(255, 246, 225, 0.65);
+}
+
+.chronicle-attribution {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(0.9rem, 1.15vw, 1.02rem);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #5e4731;
+  margin: 0.35rem 0 0;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .chronicle-scroll {
+    width: min(740px, 90vw);
   }
 }
 
+/* Mobile */
 @media (max-width: 768px) {
-  .about {
+  .chronicle-stage {
+    padding: 6rem 0.85rem 1.75rem;
+  }
+
+  .chronicle-scroll {
+    width: calc(100% - 10px);
+  }
+
+  .scroll-roller {
+    width: calc(100% + 16px);
+    margin-left: -8px;
+    height: 20px;
+  }
+
+  .roller-rod {
+    height: 14px;
+  }
+
+  .roller-finial {
+    width: 18px;
+    height: 18px;
+  }
+
+  .chronicle-wax-seal {
+    width: 38px;
+    height: 38px;
+    font-size: 0.95rem;
+  }
+
+  .scroll-parchment {
+    padding: 1.85rem 1.15rem 1.45rem;
+  }
+
+  .parchment-border {
+    inset: 9px;
+  }
+
+  .chronicle-title {
+    margin: 0.35rem 0 0.85rem;
+  }
+
+  .chronicle-paragraph {
+    font-size: 0.9rem;
+    line-height: 1.46;
+    margin-bottom: 0.6rem;
+  }
+
+  .chronicle-divider {
+    margin: 0.65rem 0;
+    font-size: 1.05rem;
+  }
+}
+
+/* Reduced motion: show castle & fully opened chronicle statically */
+@media (prefers-reduced-motion: reduce) {
+  .about-scene {
+    height: auto;
+    min-height: 100vh;
+    padding: 5rem 0;
+  }
+
+  .intro-entrance {
+    display: none;
+  }
+
+  .chronicle-stage {
+    position: relative;
     padding: 2rem 1rem;
   }
 
-  .parchment-scroll {
-    width: 95%;
+  .scroll-paper-mask {
+    clip-path: inset(0% 0% 0% 0%);
   }
 
-  .scroll-content {
-    padding: 3rem 2rem;
+  .scroll-roller-bottom {
+    position: relative;
+    top: auto;
+    transform: none;
+    margin-top: -4px;
   }
 
-  .manuscript-line {
-    font-size: 1rem;
-    text-indent: 1.5em;
-  }
-
-  .scroll-title {
-    font-size: 1.8rem;
-    margin-bottom: 2rem;
-  }
-}
-
-.section-ornament {
-  text-align: center;
-  font-size: 2rem;
-  color: #8b7355;
-  margin: 1rem 0;
-  opacity: 0.6;
-}
-
-.section-title {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  font-weight: 700;
-  text-align: center;
-  color: #2a2419;
-  margin: 2rem 0 4rem;
-  letter-spacing: 0.12em;
-  text-shadow: 
-    1px 1px 0px rgba(212, 197, 176, 0.6),
-    2px 2px 4px rgba(139, 115, 85, 0.3),
-    0 0 20px rgba(212, 165, 116, 0.2);
-  position: relative;
-}
-
-.title-accent {
-  display: inline-block;
-  margin: 0 1rem;
-  font-size: 0.4em;
-  color: #8b7355;
-  vertical-align: middle;
-}
-
-.about-content {
-  color: #d4c5b0;
-}
-
-.about-text {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(1.1rem, 2vw, 1.3rem);
-  line-height: 1.9;
-  margin-bottom: 2rem;
-  text-align: justify;
-  color: #2a2419;
-  text-shadow: 0.5px 0.5px 1px rgba(212, 197, 176, 0.5);
-  position: relative;
-}
-
-.intro-text {
-  font-size: clamp(1.2rem, 2.2vw, 1.5rem);
-  font-weight: 500;
-  text-align: center;
-  margin-bottom: 3rem;
-}
-
-.about-text strong {
-  color: #6b5945;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-shadow: 0.5px 0.5px 1px rgba(212, 165, 116, 0.4);
-}
-
-.story-divider {
-  text-align: center;
-  margin: 3rem 0;
-}
-
-.divider-symbol {
-  font-size: 2rem;
-  color: #8b7355;
-  display: inline-block;
-  animation: float 3s ease-in-out infinite;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-.about-quote {
-  margin-top: 4rem;
-  padding: 2rem;
-  border-left: 4px solid #8b7355;
-  background: rgba(139, 115, 85, 0.15);
-  position: relative;
-  box-shadow: inset 2px 2px 4px rgba(139, 115, 85, 0.1);
-}
-
-.about-quote::before {
-  content: '"';
-  position: absolute;
-  top: -20px;
-  left: 20px;
-  font-size: 6rem;
-  color: rgba(139, 115, 85, 0.25);
-  opacity: 0.5;
-  font-family: Georgia, serif;
-  line-height: 1;
-}
-
-.about-quote blockquote {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(1.1rem, 2vw, 1.4rem);
-  font-style: italic;
-  line-height: 1.8;
-  margin: 0 0 1rem 0;
-  color: #3a3428;
-  text-shadow: 0.5px 0.5px 1px rgba(212, 197, 176, 0.5);
-}
-
-.about-quote cite {
-  display: block;
-  text-align: right;
-  font-family: 'Crimson Text', serif;
-  font-size: 1rem;
-  color: #6b5945;
-  font-style: normal;
-}
-
-@media (max-width: 768px) {
-  .about {
-    padding: 6rem 1rem;
-  }
-  
-  .about-container {
-    padding: 2rem 1.5rem;
-  }
-  
-  .title-accent {
-    display: none;
-  }
-  
-  .about-text {
-    text-align: left;
-  }
-  
-  .about-quote {
-    padding: 1.5rem;
+  .chronicle-beat,
+  .chronicle-divider,
+  .chronicle-creed {
+    opacity: 1;
+    transform: none;
   }
 }

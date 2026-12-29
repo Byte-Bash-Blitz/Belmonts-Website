@@ -301,9 +301,18 @@ export default function Hero() {
         lockTimerRef.current = null;
       }, 950);
     }
+
+    // Allow the Introduction section to handle direct jumps cleanly (e.g. skip closed animation)
+    const navEvent = new CustomEvent('belmonts:navigate', {
+      cancelable: true,
+      detail: { href, navId },
+    });
+    if (!window.dispatchEvent(navEvent)) return;
+
     const target = document.querySelector(href);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const behavior = href === '#hero' || href === '#about' ? 'smooth' : 'auto';
+      target.scrollIntoView({ behavior, block: 'start' });
     }
   };
 
