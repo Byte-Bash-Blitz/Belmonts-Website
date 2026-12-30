@@ -1,12 +1,23 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState, useRef } from 'react';
-import gsap from 'gsap';
-import { ArrowLeft, Shield, Scroll, Globe } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Building2,
+  CalendarDays,
+  FileText,
+  Globe,
+  GraduationCap,
+  ScrollText,
+  Shield,
+  Sword,
+  Trophy,
+} from 'lucide-react';
 import membersData from '../data/members.json';
 import leadersData from '../data/leaders.json';
+import membersBackground from '../assets/members/bg.png';
 import '../styles/MemberDetail.css';
 
-// Import member images
 import adhiImage from '../assets/members image/adhi.jpeg';
 import amruthaImage from '../assets/members image/amrutha.jpeg';
 import andreaImage from '../assets/members image/andrea.jpeg';
@@ -22,352 +33,244 @@ import harshiniImage from '../assets/members image/harshini.jpeg';
 
 const memberImageMap = {
   'Aadhithya Mahesh': adhiImage,
-  'Amrutha': amruthaImage,
+  Amrutha: amruthaImage,
   'Andrea Betrina': andreaImage,
-  'Ancy': ancyImage,
+  Ancy: ancyImage,
   'Jeshwin Antony': jeshwinImage,
   'Maxwell Rubert': maxwellImage,
   'Michal Nithesh': michalImage,
   'Prim Sajun': primImage,
   'Samuel Morris': samuelImage,
-  'Sowmiya': sowmiyaImage,
+  Sowmiya: sowmiyaImage,
 };
 
 const leaderImageMap = {
   'Geo Nithin': geoImage,
-  'Sriharshini': harshiniImage,
+  Sriharshini: harshiniImage,
 };
 
-// Generate dust particles outside component
-const generateDustParticles = () => {
-  return [...Array(20)].map((_, i) => ({
-    id: i,
-    left: `${Math.random() * 100}%`,
-    animationDelay: `${Math.random() * 5}s`,
-    animationDuration: `${5 + Math.random() * 5}s`,
-  }));
-};
+const detailTiles = [
+  { label: 'Status', key: 'status', icon: BadgeCheck },
+  { label: 'Battle Role', key: 'role', icon: Sword },
+  { label: 'Guild', key: 'department', icon: Building2 },
+  { label: 'Year of Oath', key: 'yearJoined', icon: CalendarDays },
+  { label: 'Years of Training', key: 'yearStudying', icon: GraduationCap },
+  { label: 'Royal Record', key: 'registerNumber', icon: FileText },
+];
 
-const dustParticlesData = generateDustParticles();
+const actionButtons = [
+  { label: 'View Chronicle', icon: ScrollText },
+  { label: 'Royal Network', icon: Globe },
+  { label: 'Battle Record', icon: Shield },
+];
+
+const getList = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
+const getAchievementLabel = (item) => (
+  typeof item === 'string' ? item : item?.title || item?.name || item?.label || ''
+);
+const getAchievementDescription = (item) => (
+  typeof item === 'object' && item ? item.description || item.summary || '' : ''
+);
 
 export default function MemberDetail() {
   const { memberId, leaderId } = useParams();
   const navigate = useNavigate();
-  const [member, setMember] = useState(null);
-  const [loading, setLoading] = useState(true);
-  
-  // Refs for animations
-  const pageRef = useRef();
-  const doorRef = useRef();
-  const plaqueRef = useRef();
-  const nameRef = useRef();
-  const detailsRef = useRef();
-  const buttonsRef = useRef();
+  const [activeAction, setActiveAction] = useState(actionButtons[0].label);
+
+  const member = useMemo(() => {
+    const id = Number.parseInt(leaderId || memberId, 10);
+    const isLeader = Boolean(leaderId);
+    const record = (isLeader ? leadersData : membersData).find((item) => item.id === id);
+    if (!record) return null;
+
+    return {
+      ...record,
+      image: (isLeader ? leaderImageMap : memberImageMap)[record.name] || null,
+    };
+  }, [leaderId, memberId]);
 
   const handleBackToMembers = () => {
     navigate('/');
-    setTimeout(() => {
-      const membersSection = document.getElementById('members');
-      if (membersSection) {
-        membersSection.scrollIntoView({ behavior: 'smooth' });
-      }
+    window.setTimeout(() => {
+      document.getElementById('members')?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
   };
 
-  useEffect(() => {
-    let selectedMember = null;
-    let isLeader = false;
-    
-    if (leaderId) {
-      // Handle leader profile
-      const id = parseInt(leaderId, 10);
-      selectedMember = leadersData.find(l => l.id === id);
-      isLeader = true;
-    } else if (memberId) {
-      // Handle member profile
-      const id = parseInt(memberId, 10);
-      selectedMember = membersData.find(m => m.id === id);
-      isLeader = false;
-    }
-    
-    if (selectedMember) {
-      const imageMap = isLeader ? leaderImageMap : memberImageMap;
-      const memberImage = imageMap[selectedMember.name] || adhiImage;
-      
-      setMember({
-        ...selectedMember,
-        image: memberImage,
-        isLeader,
-      });
-    }
-    
-    setLoading(false);
-  }, [memberId, leaderId]);
-
-  // Entry animation
-  useEffect(() => {
-    if (!member || loading || !pageRef.current) return;
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline();
-
-      // Page fade in
-      tl.fromTo(pageRef.current, 
-        { opacity: 0 },
-        { opacity: 1, duration: 0.5 });
-
-      // Door opens
-      tl.to(doorRef.current, {
-        scaleX: 0,
-        transformOrigin: 'center',
-        duration: 1.5,
-        ease: 'power3.inOut',
-      });
-
-      // Plaque appears
-      tl.fromTo(plaqueRef.current,
-        { opacity: 0, y: 50 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1,
-          ease: 'power3.out',
-        }, '-=0.5');
-
-      // Name carved in (letter by letter effect)
-      tl.fromTo(nameRef.current,
-        { opacity: 0, letterSpacing: '20px' },
-        {
-          opacity: 1,
-          letterSpacing: '2px',
-          duration: 1,
-          ease: 'power2.out',
-        }, '-=0.3');
-
-      // Details appear one by one
-      const detailItems = pageRef.current.querySelectorAll('.order-detail-item');
-      if (detailItems.length > 0) {
-        tl.fromTo(detailItems,
-          { opacity: 0, x: -30 },
-          {
-            opacity: 1,
-            x: 0,
-            stagger: 0.15,
-            duration: 0.6,
-            ease: 'back.out(1.2)',
-          }, '-=0.3');
-      }
-
-      // Buttons rise from stone
-      const actionBtns = pageRef.current.querySelectorAll('.ancient-action-btn');
-      if (actionBtns.length > 0) {
-        tl.fromTo(actionBtns,
-          { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            stagger: 0.1,
-            duration: 0.5,
-            ease: 'back.out(1.5)',
-          }, '-=0.2');
-      }
-    }, pageRef);
-
-    return () => ctx.revert();
-  }, [member, loading]);
-
-  if (loading) {
-    return (
-      <div className="hall-of-knights">
-        <div className="loading-hall">
-          <div className="torch-loading"></div>
-          <p>Entering the Hall of Knights...</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!member) {
     return (
-      <div className="hall-of-knights">
-        <div className="not-found-hall">
-          <h2>Knight Not Found</h2>
-          <p>This knight's plaque does not exist in our records.</p>
-          <button onClick={handleBackToMembers} className="back-button-ancient">
-            <ArrowLeft size={20} />
-            Return to Kingdom
-          </button>
-        </div>
-      </div>
+      <main className="member-profile-page member-profile-not-found" style={{ '--profile-background': `url("${membersBackground}")` }}>
+        <button type="button" onClick={handleBackToMembers} className="profile-back-button">
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>Return to the Fellowship</span>
+        </button>
+        <section className="profile-not-found-card">
+          <p className="profile-kicker">Belmonts Clan</p>
+          <h1>Chronicle not found</h1>
+          <p>This member record is not available.</p>
+        </section>
+      </main>
     );
   }
 
-  // Map button names to ancient equivalents
-  const getAncientButton = (buttonName) => {
-    const buttonMap = {
-      'View Portfolio': { icon: <Scroll size={20} />, text: 'View Chronicle' },
-      'LinkedIn': { icon: <Globe size={20} />, text: 'Royal Network' },
-      'Bash Profile': { icon: <Shield size={20} />, text: 'Battle Record' },
-    };
-    return buttonMap[buttonName] || { icon: <Scroll size={20} />, text: buttonName };
-  };
+  const role = member.title || member.role;
+  const introduction = member.introduction || member.shortIntroduction || member.bio || member.description;
+  const skills = getList(member.skills);
+  const interests = getList(member.interests);
+  const achievements = [...getList(member.projects), ...getList(member.achievements)];
+  const skillTags = [...skills, ...interests];
+  const personalQuote = member.quote || member.motto;
+  const footerQuote = personalQuote || 'Forged in Honor • Bound by Legacy';
 
   return (
-    <div className="hall-of-knights" ref={pageRef}>
-      {/* Stone Wall Background */}
-      <div className="castle-wall-bg"></div>
-      
-      {/* Animated Dust Particles */}
-      <div className="dust-container">
-        {dustParticlesData.map((particle) => (
-          <div
-            key={particle.id}
-            className="dust-particle-hall"
-            style={{
-              left: particle.left,
-              animationDelay: particle.animationDelay,
-              animationDuration: particle.animationDuration,
-            }}
-          ></div>
-        ))}
-      </div>
+    <main
+      className="member-profile-page"
+      style={{ '--profile-background': `url("${membersBackground}")` }}
+    >
+      <div className="profile-backdrop" aria-hidden="true" />
 
-      {/* Door Overlay (closes behind) */}
-      <div className="stone-door" ref={doorRef}></div>
-
-      {/* Back Button */}
-      <button onClick={handleBackToMembers} className="back-button-ancient">
-        <ArrowLeft size={20} />
-        <span>Return to Kingdom</span>
+      <button type="button" onClick={handleBackToMembers} className="profile-back-button">
+        <ArrowLeft size={18} aria-hidden="true" />
+        <span>Return to the Fellowship</span>
       </button>
 
-      {/* Stone Plaque */}
-      <div className="stone-plaque" ref={plaqueRef}>
-        {/* Arch Frame */}
-        <div className="stone-arch">
-          <div className="arch-top"></div>
-          <div className="arch-left"></div>
-          <div className="arch-right"></div>
-        </div>
-
-        {/* Portrait Frame */}
-        <div className="portrait-frame">
-          <div className="frame-border">
-            <div className="frame-corner tl"></div>
-            <div className="frame-corner tr"></div>
-            <div className="frame-corner bl"></div>
-            <div className="frame-corner br"></div>
-          </div>
-          <img 
-            src={member.image} 
-            alt={member.name}
-            className="knight-portrait"
-          />
-          <div className="portrait-glow"></div>
-        </div>
-
-        {/* Carved Name */}
-        <h1 className="knight-name" ref={nameRef}>
-          {member.isLeader ? 'Grand Master' : 'Sir'} {member.name}
-        </h1>
-
-        {/* Title (Gold Engraving) */}
-        <p className="knight-title">{member.title}</p>
-
-        {/* Divider */}
-        <div className="stone-divider">
-          <span className="divider-ornament">◈</span>
-          <span className="divider-line"></span>
-          <span className="divider-ornament">◈</span>
-        </div>
-
-        {/* Order Details */}
-        <div className="order-details" ref={detailsRef}>
-          <h3 className="order-heading">Order Details</h3>
-          
-          <div className="order-detail-item">
-            <span className="detail-icon">🛡️</span>
-            <span className="detail-label">Status:</span>
-            <span className="detail-value">{member.status}</span>
-          </div>
-
-          <div className="order-detail-item">
-            <span className="detail-icon">⚔️</span>
-            <span className="detail-label">Battle Role:</span>
-            <span className="detail-value">{member.role}</span>
-          </div>
-
-          <div className="order-detail-item">
-            <span className="detail-icon">📜</span>
-            <span className="detail-label">Guild:</span>
-            <span className="detail-value">{member.department}</span>
-          </div>
-
-          <div className="order-detail-item">
-            <span className="detail-icon">🏰</span>
-            <span className="detail-label">Year of Oath:</span>
-            <span className="detail-value">{member.yearJoined}</span>
-          </div>
-
-          {member.yearStudying && (
-            <div className="order-detail-item">
-              <span className="detail-icon">📖</span>
-              <span className="detail-label">Years of Training:</span>
-              <span className="detail-value">{member.yearStudying}</span>
+      <div className="member-profile-layout">
+        <section className="profile-left-column" aria-label={`${member.name} profile`}>
+          <span className="profile-panel-corner top-left" aria-hidden="true" />
+          <span className="profile-panel-corner top-right" aria-hidden="true" />
+          <span className="profile-panel-corner bottom-left" aria-hidden="true" />
+          <span className="profile-panel-corner bottom-right" aria-hidden="true" />
+          <div className="profile-portrait-frame">
+            <div className="profile-portrait-inner">
+              {member.image ? (
+                <img src={member.image} alt={member.name} className="profile-portrait" />
+              ) : (
+                <div className="profile-portrait-placeholder" aria-label={`Portrait unavailable for ${member.name}`} />
+              )}
             </div>
-          )}
-
-          {member.registerNumber && (
-            <div className="order-detail-item">
-              <span className="detail-icon">📋</span>
-              <span className="detail-label">Royal Record:</span>
-              <span className="detail-value">{member.registerNumber}</span>
+            <div className="profile-portrait-caption">
+              <p className="profile-kicker">Member Chronicle</p>
+              <h1>{member.name}</h1>
+              {role && <p className="profile-role">{role}</p>}
+              {member.leadershipDesignation === 'CB' && (
+                <p className="profile-designation">
+                  <Shield size={15} aria-hidden="true" />
+                  {member.leadershipStatus === 'Former' ? 'Former CB · Captain Bash' : 'CB · Captain Bash'}
+                </p>
+              )}
+              {member.yearJoined && <p className="profile-since">Member since <strong>{member.yearJoined}</strong></p>}
             </div>
-          )}
-        </div>
+            <span className="profile-frame-corner profile-frame-corner-tl" aria-hidden="true" />
+            <span className="profile-frame-corner profile-frame-corner-tr" aria-hidden="true" />
+            <span className="profile-frame-corner profile-frame-corner-bl" aria-hidden="true" />
+            <span className="profile-frame-corner profile-frame-corner-br" aria-hidden="true" />
+          </div>
 
-        {/* Achievements */}
-        {member.projects && member.projects.length > 0 && (
-          <>
-            <div className="stone-divider">
-              <span className="divider-ornament">◈</span>
-              <span className="divider-line"></span>
-              <span className="divider-ornament">◈</span>
+        </section>
+
+        <section className="profile-right-column" aria-label="Member record and achievements">
+          <div className="profile-order-section">
+            <p className="profile-record-eyebrow">The Belmont Archive</p>
+            <div className="profile-section-heading">
+              <span className="profile-heading-rule" aria-hidden="true" />
+              <h2>Order Details</h2>
+              <span className="profile-heading-rule" aria-hidden="true" />
             </div>
-
-            <div className="achievements-section">
-              <h3 className="order-heading">Achievements</h3>
-              {member.projects.map((project, idx) => (
-                <div key={idx} className="achievement-item">
-                  <span className="achievement-icon">🏆</span>
-                  <span className="achievement-text">{project}</span>
-                </div>
+            <div className="profile-detail-grid">
+              {detailTiles.map(({ label, key, icon: Icon }) => (
+                <article className="profile-detail-tile" key={key}>
+                  <Icon className="profile-detail-icon" size={19} strokeWidth={1.55} aria-hidden="true" />
+                  <div className="profile-detail-copy">
+                    <h3>{label}</h3>
+                    <p>{member[key] || '—'}</p>
+                  </div>
+                </article>
               ))}
             </div>
-          </>
-        )}
-
-        {/* Ancient Action Buttons */}
-        {member.buttons && member.buttons.length > 0 && (
-          <div className="ancient-actions" ref={buttonsRef}>
-            {member.buttons.map((button, idx) => {
-              const ancientBtn = getAncientButton(button);
-              return (
-                <button key={idx} className="ancient-action-btn">
-                  <span className="btn-icon">{ancientBtn.icon}</span>
-                  <span className="btn-text">{ancientBtn.text}</span>
-                  <div className="btn-glow"></div>
-                </button>
-              );
-            })}
           </div>
-        )}
 
-        {/* Plaque Base Inscription */}
-        <div className="plaque-inscription">
-          <p>"Forged in Honor • Bound by Legacy"</p>
-        </div>
+          {introduction && (
+            <section className="profile-introduction-section">
+              <p className="profile-eyebrow">About the Member</p>
+              <p className="profile-introduction">{introduction}</p>
+            </section>
+          )}
+
+          <div className="profile-middle-grid">
+            <section className={`profile-achievements-section ${skillTags.length === 0 ? 'is-wide' : ''}`}>
+              <div className="profile-achievements-heading">
+                <div>
+                  <p className="profile-eyebrow">Belmonts Journey</p>
+                  <h2>Achievements</h2>
+                </div>
+                <Trophy size={19} strokeWidth={1.55} aria-hidden="true" />
+              </div>
+              <div className="profile-achievements-scroll" tabIndex={achievements.length > 3 ? 0 : undefined}>
+                {achievements.length > 0 ? achievements.map((achievement, index) => {
+                  const label = getAchievementLabel(achievement);
+                  if (!label) return null;
+                  return (
+                    <article className="profile-achievement-card" key={`${label}-${index}`}>
+                      <Trophy size={17} strokeWidth={1.6} aria-hidden="true" />
+                      <div>
+                        <span>{label}</span>
+                        {getAchievementDescription(achievement) && (
+                          <p>{getAchievementDescription(achievement)}</p>
+                        )}
+                      </div>
+                    </article>
+                  );
+                }) : (
+                  <p className="profile-no-achievements">No achievements recorded</p>
+                )}
+              </div>
+            </section>
+
+            {skillTags.length > 0 && (
+              <section className="profile-skills-section">
+                <div className="profile-achievements-heading">
+                  <div>
+                    <p className="profile-eyebrow">Skills & Interests</p>
+                    <h2>Technical Arsenal</h2>
+                  </div>
+                  <Sword size={19} strokeWidth={1.55} aria-hidden="true" />
+                </div>
+                <div className="profile-skill-tags">
+                  {skills.map((skill, index) => (
+                    <span className="profile-skill-tag" key={`skill-${skill}-${index}`}>{skill}</span>
+                  ))}
+                  {interests.map((interest, index) => (
+                    <span className="profile-skill-tag is-interest" key={`interest-${interest}-${index}`}>{interest}</span>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <div className="profile-action-row" aria-label="Member profile actions">
+            {actionButtons.map(({ label, icon: Icon }) => (
+              <button
+                type="button"
+                className={`profile-action-button ${activeAction === label ? 'is-active' : ''}`}
+                key={label}
+                aria-pressed={activeAction === label}
+                onClick={() => setActiveAction(label)}
+              >
+                <Icon size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <footer className="profile-footer">
+            <span className="profile-footer-rule" aria-hidden="true" />
+            <p>
+              {footerQuote}
+              {personalQuote && <cite> — {member.name}</cite>}
+            </p>
+            <span className="profile-footer-rule" aria-hidden="true" />
+          </footer>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

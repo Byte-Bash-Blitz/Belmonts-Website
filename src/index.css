@@ -58,7 +58,7 @@ body {
     linear-gradient(135deg, #d4c5b0 0%, #c9b9a1 50%, #d4c5b0 100%);
   background-size: 300px 300px, cover, cover, cover, cover;
   background-attachment: fixed;
-  overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
 }
 

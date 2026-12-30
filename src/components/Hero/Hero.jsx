@@ -311,6 +311,14 @@ export default function Hero() {
 
     const target = document.querySelector(href);
     if (target) {
+      if (href === '#members') {
+        // Position "Our Fellowship" heading ~40px below the fixed 76px navbar without altering normal spacing
+        const navHeight = document.querySelector('.hero-nav')?.getBoundingClientRect().height || 76;
+        const heading = target.querySelector('.section-title') || target;
+        const targetY = heading.getBoundingClientRect().top + window.scrollY - (navHeight + 40);
+        window.scrollTo({ top: Math.max(0, Math.round(targetY)), behavior: 'auto' });
+        return;
+      }
       const behavior = href === '#hero' || href === '#about' ? 'smooth' : 'auto';
       target.scrollIntoView({ behavior, block: 'start' });
     }

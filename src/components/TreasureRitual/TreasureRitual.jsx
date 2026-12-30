@@ -384,12 +384,15 @@ export default function TreasureRitual() {
     initThreeChest();
     animate();
 
+    const onTouchStart = event => onPointerDown(event.touches[0]);
+    const onTouchMove = event => onPointerMove(event.touches[0]);
+
     chest.addEventListener('click', handleChestClick);
     chestContainer.addEventListener('mousedown', onPointerDown);
     window.addEventListener('mousemove', onPointerMove);
     window.addEventListener('mouseup', onPointerUp);
-    chestContainer.addEventListener('touchstart', event => onPointerDown(event.touches[0]), { passive: true });
-    window.addEventListener('touchmove', event => onPointerMove(event.touches[0]), { passive: true });
+    chestContainer.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('touchend', onPointerUp);
     window.addEventListener('resize', onResize);
     document.addEventListener('CHEST_OPEN', handleChestOpen);
@@ -399,7 +402,8 @@ export default function TreasureRitual() {
       chestContainer.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('mousemove', onPointerMove);
       window.removeEventListener('mouseup', onPointerUp);
-      window.removeEventListener('touchmove', onPointerMove);
+      chestContainer.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onPointerUp);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('CHEST_OPEN', handleChestOpen);

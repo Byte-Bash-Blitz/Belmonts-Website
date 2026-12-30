@@ -61,12 +61,44 @@ function quizSyncPlugin() {
 
   let state = loadData();
 
-  const middleware = (req, res, next) => {
-    state = loadData();
-    const url = req.url?.split('?')[0];
+  const isLoopbackAddress = (addr) => {
+    if (!addr) return false;
+    return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+  };
 
-    // Enable CORS for API requests
-    res.setHeader('Access-Control-Allow-Origin', '*');
+  const isAllowedLocalOrigin = (origin) => {
+    if (!origin) return true;
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  };
+
+  const middleware = (req, res, next) => {
+    const url = req.url?.split('?')[0];
+    if (!url?.startsWith('/api/quiz/')) {
+      next();
+      return;
+    }
+
+    // Independently reject non-loopback clients
+    if (!isLoopbackAddress(req.socket?.remoteAddress)) {
+      res.statusCode = 403;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Forbidden' }));
+      return;
+    }
+
+    // Restrict CORS to local loopback origins only (no wildcard)
+    const origin = req.headers?.origin;
+    if (!isAllowedLocalOrigin(origin)) {
+      res.statusCode = 403;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Forbidden origin' }));
+      return;
+    }
+
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -75,6 +107,8 @@ function quizSyncPlugin() {
       res.end();
       return;
     }
+
+    state = loadData();
 
     // 0. Cloud Config API
     if (url === '/api/quiz/config') {
@@ -287,8 +321,11 @@ export default defineConfig({
   plugins: [react(), quizSyncPlugin()],
   assetsInclude: ['**/*.glb', '**/*.gltf'],
   server: {
-    host: true,
-    port: 5173,
-    allowedHosts: true
+    host: '127.0.0.1',
+    port: 5173
+  },
+  preview: {
+    host: '127.0.0.1',
+    port: 4173
   }
 })

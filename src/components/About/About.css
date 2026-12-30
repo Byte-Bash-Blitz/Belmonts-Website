@@ -12,6 +12,24 @@
   z-index: 2;
 }
 
+/* Short #12100e bottom fade (80px) blending Introduction into Members */
+.about-scene::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 80px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(18, 16, 14, 0) 0%,
+    rgba(18, 16, 14, 0.56) 55%,
+    #12100e 100%
+  );
+}
+
 /* Layers 1 & 2: Gothic corridor background + transparent arch foreground */
 .intro-layer {
   position: absolute;
