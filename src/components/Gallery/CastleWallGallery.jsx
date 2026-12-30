@@ -177,13 +177,15 @@ export default function CastleWallGallery() {
 
       {/* Gallery Title */}
       <div className="gallery-header">
-        <h2>Castle Wall Gallery</h2>
-        <p>Paintings from the Great Hall of Belmont</p>
+        <h2 data-reveal="fade-rise">Castle Wall Gallery</h2>
+        <p data-reveal="fade-rise" style={{ '--reveal-delay': '90ms' }}>
+          Paintings from the Great Hall of Belmont
+        </p>
       </div>
 
       {/* Gallery Grid */}
       <div className="frames-grid">
-        {galleryImages.map((image) => (
+        {galleryImages.map((image, index) => (
           <div
             key={image.id}
             className="frame-wrapper"
@@ -194,7 +196,11 @@ export default function CastleWallGallery() {
             onClick={() => setSelectedImage(image)}
           >
             {/* Stone frame outer */}
-            <div className="stone-frame outer">
+            <div
+              className="stone-frame outer"
+              data-reveal="card"
+              style={{ '--reveal-delay': `${Math.min(index % 4, 3) * 70}ms` }}
+            >
               {/* Wood frame inner */}
               <div className="wood-frame inner">
                 {/* Image container */}
@@ -237,7 +243,7 @@ export default function CastleWallGallery() {
             >
               ×
             </button>
-            <img src={selectedImage.src} alt={selectedImage.title} />
+            <img src={selectedImage.src} alt={selectedImage.title} loading="lazy" />
             <div className="modal-info">
               <h2>{selectedImage.title}</h2>
               <p>{selectedImage.description}</p>

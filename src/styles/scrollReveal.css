@@ -1,0 +1,55 @@
+/* ============================================================
+   Belmonts Clan — Cinematic Scroll-Reveal Animation System
+   Lightweight GPU-only (opacity + transform) reveals, once-only
+   via IntersectionObserver. No blur, filters, or layout shifts.
+   ============================================================ */
+
+[data-reveal] {
+  --reveal-distance: 20px;
+  --reveal-duration: 0.72s;
+  --reveal-delay: 0ms;
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  opacity: 0;
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+}
+
+/* Variant A: Cinematic Fade + Rise (headings, descriptions, blocks) */
+[data-reveal='fade-rise'] {
+  transform: translate3d(0, var(--reveal-distance), 0);
+}
+
+/* Variant C: Subtle Image Reveal */
+[data-reveal='image'] {
+  transform: scale(0.98);
+}
+
+/* Variant D: Card Reveal (subtle rise + gentle settle) */
+[data-reveal='card'] {
+  transform: translate3d(0, calc(var(--reveal-distance) * 0.85), 0) scale(0.985);
+}
+
+/* Revealed final state */
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Mobile: shorter distance & slightly faster duration for smoother scroll */
+@media (max-width: 768px) {
+  [data-reveal] {
+    --reveal-distance: 12px;
+    --reveal-duration: 0.55s;
+  }
+}
+
+/* Accessibility: honor reduced motion immediately */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

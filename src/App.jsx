@@ -1,36 +1,126 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Hero from './components/Hero/Hero';
 import About from './components/About/About';
 import Members from './components/Members/Members';
 import Gallery from './components/Gallery/Gallery';
 import CastleWallGallery from './components/Gallery/CastleWallGallery';
 import Timeline from './components/Timeline/Timeline';
-import TreasureRitual from './components/TreasureRitual/TreasureRitual';
 import Contact from './components/Contact/Contact';
 import Footer from './components/Footer/Footer';
-import MemberDetail from './pages/MemberDetail';
-import Legends from './pages/Legends';
-import Treasure from './pages/Treasure';
-import Register from './pages/Register';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
+import { useScrollReveal } from './hooks/useScrollReveal';
 import './App.css';
 
+// Lazy-load heavy WebGL/3D section and secondary routes
+const TreasureRitual = lazy(() => import('./components/TreasureRitual/TreasureRitual'));
+const MemberDetail = lazy(() => import('./pages/MemberDetail'));
+const Legends = lazy(() => import('./pages/Legends'));
+const Treasure = lazy(() => import('./pages/Treasure'));
+const Register = lazy(() => import('./pages/Register'));
 
-function HomePage() {
-  useSmoothScroll();
+function DeferredTreasureRitual() {
+  const hostRef = useRef(null);
+  const pendingScrollRef = useRef(false);
+  const [shouldLoad, setShouldLoad] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+
+  // Load automatically when scrolling near the section
+  useEffect(() => {
+    if (shouldLoad) return undefined;
+    const node = hostRef.current;
+    if (!node) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  // Ensure Navbar "Archives" link loads TreasureRitual, refreshes ScrollTrigger, and scrolls to it
+  useEffect(() => {
+    const handleNavigate = (event) => {
+      if (event.detail?.href !== '#treasure-ritual') return;
+      if (!shouldLoad) {
+        event.preventDefault();
+        pendingScrollRef.current = true;
+        setShouldLoad(true);
+      } else {
+        window.requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+        });
+      }
+    };
+
+    window.addEventListener('belmonts:navigate', handleNavigate);
+    return () => window.removeEventListener('belmonts:navigate', handleNavigate);
+  }, [shouldLoad]);
+
+  // Scroll to the real #treasure-ritual section once the lazy chunk mounts
+  useEffect(() => {
+    if (!shouldLoad || !pendingScrollRef.current) return undefined;
+
+    let attempts = 0;
+    let timer = null;
+    const scrollWhenMounted = () => {
+      const target = hostRef.current?.querySelector('section#treasure-ritual');
+      if (target) {
+        pendingScrollRef.current = false;
+        ScrollTrigger.refresh();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (attempts < 40) {
+        attempts += 1;
+        timer = window.setTimeout(scrollWhenMounted, 50);
+      }
+    };
+
+    scrollWhenMounted();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [shouldLoad]);
 
   return (
-    <div className="app">
-      <Hero />
-      <About />
-      <Members />
-      <Gallery />
-      <Timeline />
-      <CastleWallGallery />
-      <TreasureRitual />
-      <Contact />
+    <div ref={hostRef} id={shouldLoad ? undefined : 'treasure-ritual'} style={{ minHeight: '60vh' }}>
+      {shouldLoad ? (
+        <Suspense fallback={null}>
+          <TreasureRitual />
+        </Suspense>
+      ) : null}
+    </div>
+  );
+}
+
+function HomePage() {
+  const homeRef = useRef(null);
+  useSmoothScroll();
+  useScrollReveal(homeRef);
+
+  return (
+    <div className="app" ref={homeRef}>
+      <main>
+        <Hero />
+        <About />
+        <Members />
+        <Gallery />
+        <Timeline />
+        <CastleWallGallery />
+        <DeferredTreasureRitual />
+        <Contact />
+      </main>
       <Footer />
     </div>
   );
@@ -73,7 +163,7 @@ function App() {
       events: {
         onReady: (event) => {
           setIsReady(true);
-          event.target.setVolume(30);
+          event.target.setVolume(100);
           // Mute initially to allow autoplay
           event.target.mute();
           event.target.playVideo();
@@ -91,7 +181,7 @@ function App() {
     if (playerRef.current) {
       if (isMuted) {
         playerRef.current.unMute();
-        playerRef.current.setVolume(30);
+        playerRef.current.setVolume(100);
       } else {
         playerRef.current.mute();
       }
@@ -139,15 +229,17 @@ function App() {
         </button>
       )}
 
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/member/:memberId" element={<MemberDetail />} />
-        <Route path="/member/leader/:leaderId" element={<MemberDetail />} />
-        <Route path="/legends" element={<Legends />} />
-        <Route path="/treasure" element={<Treasure />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/register.html" element={<Register />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/member/:memberId" element={<MemberDetail />} />
+          <Route path="/member/leader/:leaderId" element={<MemberDetail />} />
+          <Route path="/legends" element={<Legends />} />
+          <Route path="/treasure" element={<Treasure />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/register.html" element={<Register />} />
+        </Routes>
+      </Suspense>
     </Router>
   );
 }

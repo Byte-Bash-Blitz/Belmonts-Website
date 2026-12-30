@@ -15,21 +15,21 @@ import {
 } from 'lucide-react';
 import membersData from '../data/members.json';
 import leadersData from '../data/leaders.json';
-import membersBackground from '../assets/members/bg.png';
+import membersBackground from '../assets/members/bg.webp';
 import '../styles/MemberDetail.css';
 
-import adhiImage from '../assets/members image/adhi.jpeg';
-import amruthaImage from '../assets/members image/amrutha.jpeg';
-import andreaImage from '../assets/members image/andrea.jpeg';
-import ancyImage from '../assets/members image/ancy.jpeg';
-import jeshwinImage from '../assets/members image/jeshwin.jpeg';
-import maxwellImage from '../assets/members image/maxwell.jpeg';
-import michalImage from '../assets/members image/michal.jpeg';
-import primImage from '../assets/members image/prim.jpeg';
-import samuelImage from '../assets/members image/samuel.jpeg';
-import sowmiyaImage from '../assets/members image/sowmiya.jpeg';
-import geoImage from '../assets/members image/geo.jpeg';
-import harshiniImage from '../assets/members image/harshini.jpeg';
+import adhiImage from '../assets/members image/adhi.webp';
+import amruthaImage from '../assets/members image/amrutha.webp';
+import andreaImage from '../assets/members image/andrea.webp';
+import ancyImage from '../assets/members image/ancy.webp';
+import jeshwinImage from '../assets/members image/jeshwin.webp';
+import maxwellImage from '../assets/members image/maxwell.webp';
+import michalImage from '../assets/members image/michal.webp';
+import primImage from '../assets/members image/prim.webp';
+import samuelImage from '../assets/members image/samuel.webp';
+import sowmiyaImage from '../assets/members image/sowmiya.webp';
+import geoImage from '../assets/members image/geo.webp';
+import harshiniImage from '../assets/members image/harshini.webp';
 
 const memberImageMap = {
   'Aadhithya Mahesh': adhiImage,

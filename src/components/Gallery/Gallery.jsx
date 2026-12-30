@@ -4,16 +4,16 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './Gallery.css';
 
 // Import gallery images
-import groupPhoto1 from '../../assets/book/weeklybash18.jpg';
-import groupPhoto2 from '../../assets/book/weeklybash20.jpg';
-import participantsLineup from '../../assets/book/weeklybash20(1).jpg';
-import teamCollaboration from '../../assets/book/weeklybash23.jpg';
-import audienceView from '../../assets/book/weeklybash26.jpg';
-import awardCeremony from '../../assets/book/weeklybash27(2).JPG';
-import eventPresentation1 from '../../assets/book/weeklybash27(3).jpg';
-import diceGamePresentation from '../../assets/book/weeklbash27(3).jpg';
-import bingoActivity from '../../assets/book/badgeday25.jpg';
-import juniorWarriorsWelcome from '../../assets/book/junior_warriors_welcome.jpg';
+import groupPhoto1 from '../../assets/book/weeklybash18.webp';
+import groupPhoto2 from '../../assets/book/weeklybash20.webp';
+import participantsLineup from '../../assets/book/weeklybash20(1).webp';
+import teamCollaboration from '../../assets/book/weeklybash23.webp';
+import audienceView from '../../assets/book/weeklybash26.webp';
+import awardCeremony from '../../assets/book/weeklybash27(2).webp';
+import eventPresentation1 from '../../assets/book/weeklybash27(3).webp';
+import diceGamePresentation from '../../assets/book/weeklbash27(3).webp';
+import bingoActivity from '../../assets/book/badgeday25.webp';
+import juniorWarriorsWelcome from '../../assets/book/junior_warriors_welcome.webp';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -217,18 +217,18 @@ export default function Gallery() {
     <section id="gallery" className="gallery" ref={sectionRef}>
       
       <div className="gallery-container">
-        <h2 className="section-title">
+        <h2 className="section-title" data-reveal="fade-rise">
           <span className="title-accent">━━━</span>
           Chronicles of the Belmonts
           <span className="title-accent">━━━</span>
         </h2>
 
-        <p className="gallery-intro">
+        <p className="gallery-intro" data-reveal="fade-rise" style={{ '--reveal-delay': '80ms' }}>
           A codex of legend, bound in parchment and time
         </p>
 
         {/* Filter buttons */}
-        <div className="gallery-filters">
+        <div className="gallery-filters" data-reveal="fade-rise" style={{ '--reveal-delay': '140ms' }}>
           {categories.map(category => (
             <button
               key={category}
@@ -289,7 +289,7 @@ export default function Gallery() {
                               tabIndex={0}
                               onKeyDown={(e) => e.key === 'Enter' && setSelectedImage(page.left)}
                             >
-                              <img src={page.left.src} alt={page.left.title} />
+                              <img src={page.left.src} alt={page.left.title} loading="lazy" />
                               <div className="entry-overlay">
                                 <span className="view-label">View</span>
                               </div>
@@ -317,7 +317,7 @@ export default function Gallery() {
                               tabIndex={0}
                               onKeyDown={(e) => e.key === 'Enter' && setSelectedImage(page.right)}
                             >
-                              <img src={page.right.src} alt={page.right.title} />
+                              <img src={page.right.src} alt={page.right.title} loading="lazy" />
                               <div className="entry-overlay">
                                 <span className="view-label">View</span>
                               </div>
@@ -389,7 +389,7 @@ export default function Gallery() {
             onClick={e => e.stopPropagation()}
           >
             <div className="lightbox-image-wrapper">
-              <img src={selectedImage.src} alt={selectedImage.title} />
+              <img src={selectedImage.src} alt={selectedImage.title} loading="lazy" />
             </div>
             <div className="lightbox-text">
               <h3>{selectedImage.title}</h3>

@@ -4,12 +4,12 @@ import LaserFlow from './LaserFlow';
 import App from './CircularGallery';
 import './TreasureRitual.css';
 
-import artifactOne from '../../assets/book/weeklybash18.jpg';
-import artifactTwo from '../../assets/book/weeklybash20.jpg';
-import artifactThree from '../../assets/book/weeklybash23.jpg';
-import artifactFour from '../../assets/book/weeklybash26.jpg';
-import artifactFive from '../../assets/book/weeklybash27(2).JPG';
-import artifactSix from '../../assets/book/junior_warriors_welcome.jpg';
+import artifactOne from '../../assets/book/weeklybash18.webp';
+import artifactTwo from '../../assets/book/weeklybash20.webp';
+import artifactThree from '../../assets/book/weeklybash23.webp';
+import artifactFour from '../../assets/book/weeklybash26.webp';
+import artifactFive from '../../assets/book/weeklybash27(2).webp';
+import artifactSix from '../../assets/book/junior_warriors_welcome.webp';
 
 const artifacts = [
   {
@@ -370,7 +370,13 @@ export default function TreasureRitual() {
       isDragging = false;
     };
 
+    let isInView = true;
+
     const animate = () => {
+      if (!isInView) {
+        rafId = null;
+        return;
+      }
       rafId = window.requestAnimationFrame(animate);
       if (lidGroup) {
         const targetRot = chest.classList.contains('open-chest') ? -Math.PI * 0.68 : 0;
@@ -383,6 +389,20 @@ export default function TreasureRitual() {
 
     initThreeChest();
     animate();
+
+    let visibilityObserver = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          isInView = Boolean(entries[0]?.isIntersecting);
+          if (isInView && rafId === null) {
+            animate();
+          }
+        },
+        { rootMargin: '120px 0px' }
+      );
+      visibilityObserver.observe(chestContainer);
+    }
 
     const onTouchStart = event => onPointerDown(event.touches[0]);
     const onTouchMove = event => onPointerMove(event.touches[0]);
@@ -407,6 +427,9 @@ export default function TreasureRitual() {
       window.removeEventListener('touchend', onPointerUp);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('CHEST_OPEN', handleChestOpen);
+      if (visibilityObserver) {
+        visibilityObserver.disconnect();
+      }
       if (rafId) {
         window.cancelAnimationFrame(rafId);
       }

@@ -13,11 +13,11 @@
 }
 
 /* Parchment texture overlay on sections */
-.app > section {
+.app > main > section {
   position: relative;
 }
 
-.app > section::before {
+.app > main > section::before {
   content: '';
   position: absolute;
   top: 0;

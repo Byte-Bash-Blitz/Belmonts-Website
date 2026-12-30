@@ -60,13 +60,13 @@ export default function Contact() {
   return (
     <section id="contact" className="contact" ref={sectionRef}>
       <div className="contact-container">
-        <h2 className="section-title">
+        <h2 className="section-title" data-reveal="fade-rise">
           <span className="title-accent">━━━</span>
           Join Our Ranks
           <span className="title-accent">━━━</span>
         </h2>
         
-        <p className="contact-intro">
+        <p className="contact-intro" data-reveal="fade-rise" style={{ '--reveal-delay': '90ms' }}>
           Do you possess the honor, skill, and dedication to stand among the Belmonts? 
           Submit your pledge and prove your worth.
         </p>
@@ -158,7 +158,7 @@ export default function Contact() {
           </form>
           
           <div className="contact-info">
-            <div className="info-card">
+            <div className="info-card" data-reveal="card" style={{ '--reveal-delay': '0ms' }}>
               <div className="info-icon">🏰</div>
               <h3 className="info-title">Our Stronghold</h3>
               <p className="info-text">
@@ -168,7 +168,7 @@ export default function Contact() {
               </p>
             </div>
             
-            <div className="info-card">
+            <div className="info-card" data-reveal="card" style={{ '--reveal-delay': '80ms' }}>
               <div className="info-icon">📬</div>
               <h3 className="info-title">Send Ravens</h3>
               <p className="info-text">
@@ -177,7 +177,7 @@ export default function Contact() {
               </p>
             </div>
             
-            <div className="info-card">
+            <div className="info-card" data-reveal="card" style={{ '--reveal-delay': '160ms' }}>
               <div className="info-icon">⚔</div>
               <h3 className="info-title">Code of Honor</h3>
               <p className="info-text">

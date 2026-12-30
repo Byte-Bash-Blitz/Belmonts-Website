@@ -1,8 +1,8 @@
 import { useRef, useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import introBg from '../../assets/introduction/Intro_bg.png';
-import introFg from '../../assets/introduction/Intro_fg.png';
+import introBg from '../../assets/introduction/Intro_bg.webp';
+import introFg from '../../assets/introduction/Intro_fg.webp';
 import './About.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -251,6 +251,7 @@ export default function About() {
         alt=""
         aria-hidden="true"
         draggable={false}
+        loading="lazy"
         className="intro-layer intro-bg"
       />
 
@@ -261,6 +262,7 @@ export default function About() {
         alt=""
         aria-hidden="true"
         draggable={false}
+        loading="lazy"
         className="intro-layer intro-fg"
       />
 

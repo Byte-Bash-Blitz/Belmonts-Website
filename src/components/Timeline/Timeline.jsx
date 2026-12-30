@@ -213,13 +213,13 @@ export default function Timeline() {
   return (
     <section id="timeline" className="timeline" ref={sectionRef}>
       <div className="timeline-container">
-        <h2 className="section-title">
+        <h2 className="section-title" data-reveal="fade-rise">
           <span className="title-accent">━━━</span>
           Constellation of History
           <span className="title-accent">━━━</span>
         </h2>
 
-        <p className="timeline-intro">
+        <p className="timeline-intro" data-reveal="fade-rise" style={{ '--reveal-delay': '90ms' }}>
           A celestial map of glory written in the stars, marking moments of legend and triumph across the ages
         </p>
 
@@ -271,7 +271,7 @@ export default function Timeline() {
               <div className="wax-pin">
                 <div className="pin-head">
                   {achievement.iconType === 'svg' ? (
-                    <img src={achievement.icon} alt={achievement.title} className="pin-icon-svg" />
+                    <img src={achievement.icon} alt={achievement.title} loading="lazy" className="pin-icon-svg" />
                   ) : (
                     <span className="pin-icon">{achievement.icon}</span>
                   )}

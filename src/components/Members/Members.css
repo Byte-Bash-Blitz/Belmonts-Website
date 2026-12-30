@@ -123,7 +123,13 @@
       transparent 70%
     );
   animation: membersCandleFlicker 7.2s ease-in-out infinite alternate;
+  animation-play-state: paused;
   will-change: opacity;
+}
+
+.members.is-in-view .members-warm-glow,
+.members.is-in-view .members-ember {
+  animation-play-state: running;
 }
 
 @keyframes membersCandleFlicker {
@@ -151,6 +157,7 @@
   box-shadow: 0 0 6px rgba(232, 168, 76, 0.55);
   opacity: 0;
   animation: membersEmberRise linear infinite;
+  animation-play-state: paused;
   will-change: transform, opacity;
 }
 
@@ -294,13 +301,11 @@
   gap: 0.25rem;
   padding: 0.3rem;
   border-radius: 999px;
-  background: rgba(16, 13, 10, 0.82);
+  background: rgba(16, 13, 10, 0.9);
   border: 1px solid rgba(196, 158, 92, 0.45);
   box-shadow:
     0 10px 26px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(246, 222, 170, 0.12);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .members-toggle-btn {

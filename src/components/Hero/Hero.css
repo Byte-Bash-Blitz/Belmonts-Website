@@ -87,17 +87,8 @@
   backface-visibility: hidden;
 }
 
-.hero-svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 .hero-foreground-base {
   z-index: 1;
-  filter: url(#hero-vine-breeze);
 }
 
 /* Pivot locked directly on the diagonal crossbar center (x=520/2016, y=318/1140) */
@@ -152,9 +143,9 @@
 }
 
 .hero-nav.is-scrolled {
-  background: rgba(10, 9, 7, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(10, 9, 7, 0.92);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .hero-nav::after {

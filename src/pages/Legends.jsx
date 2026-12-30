@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 import legendsData from '../data/legends.json';
 import '../styles/Legends.css';
 
@@ -9,6 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function Legends() {
   const navigate = useNavigate();
+  const pageRef = useRef(null);
+  useScrollReveal(pageRef);
 
   const handleBackToHome = () => {
     navigate('/');
@@ -33,22 +36,22 @@ export default function Legends() {
   }, []);
 
   return (
-    <div className="legends-page">
+    <div className="legends-page" ref={pageRef}>
       <button onClick={handleBackToHome} className="back-button-header">
         ← Back to Home
       </button>
 
       <div className="legends-container">
         <div className="legends-header">
-          <h1 className="legends-title">
+          <h1 className="legends-title" data-reveal="fade-rise">
             <span className="title-accent">◈━━</span>
             Hall of Legends
             <span className="title-accent">━━◈</span>
           </h1>
-          <p className="legends-subtitle">
+          <p className="legends-subtitle" data-reveal="fade-rise" style={{ '--reveal-delay': '90ms' }}>
             Former Warriors of the Belmonts Clan - Their Legacy Lives On
           </p>
-          <div className="header-ornament">
+          <div className="header-ornament" data-reveal="fade-rise" style={{ '--reveal-delay': '150ms' }}>
             <span className="ornament">◈</span>
             <span className="ornament-line">━━━━━━━━━━━</span>
             <span className="ornament">◈</span>
@@ -103,7 +106,7 @@ export default function Legends() {
           ))}
         </div>
 
-        <div className="legends-footer">
+        <div className="legends-footer" data-reveal="fade-rise">
           <div className="footer-ornament-large">◈ ━━━━━ ◈ ━━━━━ ◈</div>
           <p className="footer-text">
             Though they walk among us no more, their spirit remains eternal in the brotherhood

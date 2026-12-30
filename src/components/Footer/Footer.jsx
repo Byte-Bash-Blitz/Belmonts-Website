@@ -8,7 +8,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer-container">
         <div className="footer-content">
-          <div className="footer-section">
+          <div className="footer-section" data-reveal="fade-rise" style={{ '--reveal-delay': '0ms' }}>
             <h3 className="footer-title">The Belmonts</h3>
             <p className="footer-text">
               A legacy forged in honor, bound by brotherhood, 
@@ -21,7 +21,7 @@ export default function Footer() {
             </div>
           </div>
           
-          <div className="footer-section">
+          <div className="footer-section" data-reveal="fade-rise" style={{ '--reveal-delay': '80ms' }}>
             <h4 className="footer-subtitle">Quick Links</h4>
             <ul className="footer-links">
               <li><a href="#about">About the Kingdom</a></li>
@@ -33,7 +33,7 @@ export default function Footer() {
             </ul>
           </div>
           
-          <div className="footer-section">
+          <div className="footer-section" data-reveal="fade-rise" style={{ '--reveal-delay': '160ms' }}>
             <h4 className="footer-subtitle">Connect</h4>
             <div className="social-links">
               <a href="#" className="social-link" aria-label="Discord">
@@ -52,13 +52,13 @@ export default function Footer() {
           </div>
         </div>
         
-        <div className="footer-divider">
+        <div className="footer-divider" data-reveal="fade-rise" style={{ '--reveal-delay': '120ms' }}>
           <span className="divider-ornament">◈</span>
           <span className="divider-line"></span>
           <span className="divider-ornament">◈</span>
         </div>
         
-        <div className="footer-bottom">
+        <div className="footer-bottom" data-reveal="fade-rise" style={{ '--reveal-delay': '180ms' }}>
           <p className="footer-copyright">
             © {currentYear} The Belmonts Clan. All Rights Reserved.
           </p>
