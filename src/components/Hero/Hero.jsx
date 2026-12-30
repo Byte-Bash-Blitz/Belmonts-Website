@@ -311,14 +311,6 @@ export default function Hero() {
 
     const target = document.querySelector(href);
     if (target) {
-      if (href === '#members') {
-        // Position "Our Fellowship" heading ~40px below the fixed 76px navbar without altering normal spacing
-        const navHeight = document.querySelector('.hero-nav')?.getBoundingClientRect().height || 76;
-        const heading = target.querySelector('.section-title') || target;
-        const targetY = heading.getBoundingClientRect().top + window.scrollY - (navHeight + 40);
-        window.scrollTo({ top: Math.max(0, Math.round(targetY)), behavior: 'auto' });
-        return;
-      }
       const behavior = href === '#hero' || href === '#about' ? 'smooth' : 'auto';
       target.scrollIntoView({ behavior, block: 'start' });
     }
@@ -472,21 +464,6 @@ export default function Hero() {
             </a>
           ))}
         </nav>
-
-        <span className="hero-nav-accent" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
-            <path
-              d="M12 3L21 12L12 21L3 12L12 3Z"
-              stroke="currentColor"
-              strokeWidth="1.2"
-            />
-            <path
-              d="M12 8.5L15.5 12L12 15.5L8.5 12L12 8.5Z"
-              fill="currentColor"
-              fillOpacity="0.45"
-            />
-          </svg>
-        </span>
       </header>
 
       <div className="hero-content-wrap">

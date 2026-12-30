@@ -267,6 +267,9 @@ export default function About() {
       {/* Layer 3: Subtle atmospheric depth vignette */}
       <div className="intro-atmosphere" ref={atmosphereRef} aria-hidden="true" />
 
+      {/* Extended top charcoal blend matching Hero bottom (zero blur, sharp architecture) */}
+      <div className="intro-top-blend" aria-hidden="true" />
+
       {/* Scene 1: Clean entrance heading inside the archway */}
       <div className="intro-entrance" ref={titleRef}>
         <div className="intro-eyebrow-rule" aria-hidden="true">
