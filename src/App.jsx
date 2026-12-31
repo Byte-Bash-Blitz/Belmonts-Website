@@ -19,7 +19,6 @@ const TreasureRitual = lazy(() => import('./components/TreasureRitual/TreasureRi
 const MemberDetail = lazy(() => import('./pages/MemberDetail'));
 const Legends = lazy(() => import('./pages/Legends'));
 const Treasure = lazy(() => import('./pages/Treasure'));
-const Register = lazy(() => import('./pages/Register'));
 
 function DeferredTreasureRitual() {
   const hostRef = useRef(null);
@@ -236,8 +235,6 @@ function App() {
           <Route path="/member/leader/:leaderId" element={<MemberDetail />} />
           <Route path="/legends" element={<Legends />} />
           <Route path="/treasure" element={<Treasure />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/register.html" element={<Register />} />
         </Routes>
       </Suspense>
     </Router>

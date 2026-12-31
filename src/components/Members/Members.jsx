@@ -3,40 +3,9 @@ import { Link } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import membersData from '../../data/members.json';
 import leadersData from '../../data/leaders.json';
+import { memberImageMap, leaderImageMap } from '../../data/memberImages.js';
 import membersBg from '../../assets/members/bg.webp';
 import './Members.css';
-
-// Import existing member & leader portrait images
-import adhiImage from '../../assets/members image/adhi.webp';
-import amruthaImage from '../../assets/members image/amrutha.webp';
-import andreaImage from '../../assets/members image/andrea.webp';
-import ancyImage from '../../assets/members image/ancy.webp';
-import jeshwinImage from '../../assets/members image/jeshwin.webp';
-import maxwellImage from '../../assets/members image/maxwell.webp';
-import michalImage from '../../assets/members image/michal.webp';
-import primImage from '../../assets/members image/prim.webp';
-import samuelImage from '../../assets/members image/samuel.webp';
-import sowmiyaImage from '../../assets/members image/sowmiya.webp';
-import geoImage from '../../assets/members image/geo.webp';
-import harshiniImage from '../../assets/members image/harshini.webp';
-
-const memberImageMap = {
-  'Aadhithya Mahesh': adhiImage,
-  'Amrutha': amruthaImage,
-  'Andrea Betrina': andreaImage,
-  'Ancy': ancyImage,
-  'Jeshwin Antony': jeshwinImage,
-  'Maxwell Rubert': maxwellImage,
-  'Michal Nithesh': michalImage,
-  'Prim Sajun': primImage,
-  'Samuel Morris': samuelImage,
-  'Sowmiya': sowmiyaImage,
-};
-
-const leaderImageMap = {
-  'Geo Nithin': geoImage,
-  'Sriharshini': harshiniImage,
-};
 
 const MAX_TILT_DEG = 3.5;
 const TAB_STORAGE_KEY = 'belmonts_members_tab';

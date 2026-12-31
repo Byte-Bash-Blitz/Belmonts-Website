@@ -47,13 +47,9 @@ export default function Contact() {
   
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Here you would typically send the data to a backend
-    console.log('Form submitted:', formData);
     setSubmitted(true);
-    
     setTimeout(() => {
       setSubmitted(false);
-      setFormData({ name: '', email: '', role: '', message: '' });
     }, 3000);
   };
   
@@ -151,7 +147,7 @@ export default function Contact() {
             <button type="submit" className="form-submit" disabled={submitted}>
               <span className="submit-seal">🔱</span>
               <span className="submit-text">
-                {submitted ? 'Pledge Received!' : 'Seal Your Oath'}
+                {submitted ? 'Not sent — no backend connected' : 'Seal Your Oath'}
               </span>
               <span className="submit-seal">🔱</span>
             </button>
