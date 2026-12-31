@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Hero from './components/Hero/Hero';
 import About from './components/About/About';
 import Members from './components/Members/Members';
@@ -15,93 +14,9 @@ import { useScrollReveal } from './hooks/useScrollReveal';
 import './App.css';
 
 // Lazy-load heavy WebGL/3D section and secondary routes
-const TreasureRitual = lazy(() => import('./components/TreasureRitual/TreasureRitual'));
 const MemberDetail = lazy(() => import('./pages/MemberDetail'));
 const Legends = lazy(() => import('./pages/Legends'));
 const Treasure = lazy(() => import('./pages/Treasure'));
-
-function DeferredTreasureRitual() {
-  const hostRef = useRef(null);
-  const pendingScrollRef = useRef(false);
-  const [shouldLoad, setShouldLoad] = useState(
-    () => typeof IntersectionObserver === 'undefined'
-  );
-
-  // Load automatically when scrolling near the section
-  useEffect(() => {
-    if (shouldLoad) return undefined;
-    const node = hostRef.current;
-    if (!node) return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setShouldLoad(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '400px 0px' }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [shouldLoad]);
-
-  // Ensure Navbar "Archives" link loads TreasureRitual, refreshes ScrollTrigger, and scrolls to it
-  useEffect(() => {
-    const handleNavigate = (event) => {
-      if (event.detail?.href !== '#treasure-ritual') return;
-      if (!shouldLoad) {
-        event.preventDefault();
-        pendingScrollRef.current = true;
-        setShouldLoad(true);
-      } else {
-        window.requestAnimationFrame(() => {
-          ScrollTrigger.refresh();
-        });
-      }
-    };
-
-    window.addEventListener('belmonts:navigate', handleNavigate);
-    return () => window.removeEventListener('belmonts:navigate', handleNavigate);
-  }, [shouldLoad]);
-
-  // Scroll to the real #treasure-ritual section once the lazy chunk mounts
-  useEffect(() => {
-    if (!shouldLoad || !pendingScrollRef.current) return undefined;
-
-    let attempts = 0;
-    let timer = null;
-    const scrollWhenMounted = () => {
-      const target = hostRef.current?.querySelector('section#treasure-ritual');
-      if (target) {
-        pendingScrollRef.current = false;
-        ScrollTrigger.refresh();
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-      if (attempts < 40) {
-        attempts += 1;
-        timer = window.setTimeout(scrollWhenMounted, 50);
-      }
-    };
-
-    scrollWhenMounted();
-    return () => {
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [shouldLoad]);
-
-  return (
-    <div ref={hostRef} id={shouldLoad ? undefined : 'treasure-ritual'} style={{ minHeight: '60vh' }}>
-      {shouldLoad ? (
-        <Suspense fallback={null}>
-          <TreasureRitual />
-        </Suspense>
-      ) : null}
-    </div>
-  );
-}
 
 function HomePage() {
   const homeRef = useRef(null);
@@ -117,7 +32,6 @@ function HomePage() {
         <Gallery />
         <Timeline />
         <CastleWallGallery />
-        <DeferredTreasureRitual />
         <Contact />
       </main>
       <Footer />
@@ -130,24 +44,9 @@ function App() {
   const [isMuted, setIsMuted] = useState(true);
   const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => {
-    // Check if API is already loaded
-    if (window.YT) {
-      initializePlayer();
-      return;
-    }
+  const initializePlayer = useCallback(() => {
+    if (playerRef.current || !window.YT?.Player) return;
 
-    // Load YouTube IFrame API
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    const firstScriptTag = document.getElementsByTagName('script')[0];
-    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-
-    // Initialize player when API is ready
-    window.onYouTubeIframeAPIReady = initializePlayer;
-  }, []);
-
-  const initializePlayer = () => {
     playerRef.current = new window.YT.Player('youtube-audio', {
       height: '0',
       width: '0',
@@ -168,13 +67,30 @@ function App() {
           event.target.playVideo();
         },
         onStateChange: (event) => {
-          if (event.data === window.YT.PlayerState.PLAYING && !isReady) {
-            setIsReady(true);
-          }
+          if (event.data === window.YT.PlayerState.PLAYING) setIsReady(true);
         },
       },
     });
-  };
+  }, [setIsReady]);
+
+  useEffect(() => {
+    // Check for a ready API before adding a script; StrictMode may run this effect twice.
+    if (window.YT?.Player) {
+      initializePlayer();
+      return undefined;
+    }
+
+    const apiUrl = 'https://www.youtube.com/iframe_api';
+    if (!document.querySelector(`script[src="${apiUrl}"]`)) {
+      const tag = document.createElement('script');
+      tag.src = apiUrl;
+      const firstScriptTag = document.getElementsByTagName('script')[0];
+      firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+    }
+
+    window.onYouTubeIframeAPIReady = initializePlayer;
+    return undefined;
+  }, [initializePlayer]);
 
   const toggleMute = () => {
     if (playerRef.current) {

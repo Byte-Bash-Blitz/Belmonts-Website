@@ -74,15 +74,18 @@ export default function CastleWallGallery() {
   const [hoveredId, setHoveredId] = useState(null);
   const torchesRef = useRef([]);
   const framesRef = useRef([]);
+  const modalTriggerRef = useRef(null);
+  const modalCloseRef = useRef(null);
 
   // Initialize torchlight flicker animation
   useEffect(() => {
+    const timelines = [];
     torchesRef.current.forEach((torch, index) => {
       if (torch) {
         // Stagger the animations
         const delay = index * 0.2;
         
-        gsap.timeline({ repeat: -1, delay })
+        const timeline = gsap.timeline({ repeat: -1, delay })
           .to(torch, {
             opacity: 0.7,
             duration: 0.4,
@@ -103,12 +106,35 @@ export default function CastleWallGallery() {
             duration: 0.4,
             ease: 'power1.inOut'
           }, 1.2);
+        timelines.push(timeline);
       }
     });
+
+    return () => timelines.forEach((timeline) => timeline.kill());
   }, []);
 
+  useEffect(() => {
+    if (!selectedImage) return undefined;
+
+    modalCloseRef.current?.focus();
+    const handleModalKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedImage(null);
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        modalCloseRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleModalKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleModalKeyDown);
+      if (modalTriggerRef.current?.isConnected) modalTriggerRef.current.focus();
+    };
+  }, [selectedImage]);
+
   // Parallax hover effect
-  const handleMouseEnter = (id, event) => {
+  const handleMouseEnter = (id) => {
     setHoveredId(id);
     const frame = framesRef.current[id];
     if (frame) {
@@ -190,10 +216,23 @@ export default function CastleWallGallery() {
             key={image.id}
             className="frame-wrapper"
             ref={(el) => (framesRef.current[image.id] = el)}
-            onMouseEnter={(e) => handleMouseEnter(image.id, e)}
+            role="button"
+            tabIndex={0}
+            aria-label={`View ${image.title}`}
+            onMouseEnter={() => handleMouseEnter(image.id)}
             onMouseMove={(e) => handleMouseMove(image.id, e)}
             onMouseLeave={() => handleMouseLeave(image.id)}
-            onClick={() => setSelectedImage(image)}
+            onClick={(event) => {
+              modalTriggerRef.current = event.currentTarget;
+              setSelectedImage(image);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                modalTriggerRef.current = event.currentTarget;
+                setSelectedImage(image);
+              }
+            }}
           >
             {/* Stone frame outer */}
             <div
@@ -235,10 +274,16 @@ export default function CastleWallGallery() {
         <div
           className="image-modal-overlay"
           onClick={() => setSelectedImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedImage.title} image viewer`}
         >
-          <div className="image-modal-content">
+          <div className="image-modal-content" onClick={(event) => event.stopPropagation()}>
             <button
+              ref={modalCloseRef}
+              type="button"
               className="modal-close"
+              aria-label="Close image viewer"
               onClick={() => setSelectedImage(null)}
             >
               ×

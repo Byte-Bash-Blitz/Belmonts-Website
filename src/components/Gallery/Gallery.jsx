@@ -1,9 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { BookOpen, ArrowRight, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import './Gallery.css';
 
-// Import gallery images
+// Import optimized transparent knight + forest strip cutout
+import coverKnightImg from '../../assets/book/KNIGHT.webp';
+
+// Import gallery images (preserved verbatim)
 import groupPhoto1 from '../../assets/book/weeklybash18.webp';
 import groupPhoto2 from '../../assets/book/weeklybash20.webp';
 import participantsLineup from '../../assets/book/weeklybash20(1).webp';
@@ -14,8 +16,6 @@ import eventPresentation1 from '../../assets/book/weeklybash27(3).webp';
 import diceGamePresentation from '../../assets/book/weeklbash27(3).webp';
 import bingoActivity from '../../assets/book/badgeday25.webp';
 import juniorWarriorsWelcome from '../../assets/book/junior_warriors_welcome.webp';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const galleryImages = [
   {
@@ -90,311 +90,629 @@ const galleryImages = [
   }
 ];
 
-export default function Gallery() {
-  const [currentPage, setCurrentPage] = useState(0);
-  const [isFlipping, setIsFlipping] = useState(false);
-  const [isBookClosed, setIsBookClosed] = useState(true);
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [filter, setFilter] = useState('All');
-  const sectionRef = useRef();
-  const codexRef = useRef();
-  const bookCoverRef = useRef();
-  const pagesRef = useRef([]);
-  const categories = ['All', 'Events', 'Heritage', 'Strongholds', 'Artifacts'];
+const categories = ['All', 'Events', 'Heritage', 'Strongholds', 'Artifacts'];
 
-  const filteredImages = filter === 'All'
-    ? galleryImages
-    : galleryImages.filter(img => img.category === filter);
+// Editable cover constants
+const COVER_TITLE = 'BELMONTS';
+const COVER_TAGLINE = 'The Blood of Hunters, The Oath of Legends';
+const COVER_LORE =
+  'Belmonts is a clan bound by blood, duty, and an unyielding oath sworn in the shadows of old. Born from ancient hunters who guarded the threshold between myth and men, they stand together as keepers of the chronicle. Through forgotten eras, ruined strongholds, and silent wars, each name etched upon this parchment represents a life dedicated to the fellowship. This codex is the living witness to their gathering, their lineage, and their timeless legacy.';
+const COVER_CTA = 'OPEN CHRONICLES';
 
-  // Pages are pairs of images (left and right)
-  const pages = [];
-  for (let i = 0; i < filteredImages.length; i += 2) {
-    pages.push({
-      left: filteredImages[i],
-      right: filteredImages[i + 1] || null
-    });
-  }
-
-  // Open book animation on scroll
-  useEffect(() => {
-    if (!isBookClosed || !codexRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.to(codexRef.current, {
-        scrollTrigger: {
-          trigger: codexRef.current,
-          start: 'top 60%',
-          end: 'top 40%',
-          scrub: 1,
-          onEnter: () => {
-            // When scrolling into view, open the book
-            gsap.timeline().to(bookCoverRef.current, {
-              rotationY: -180,
-              duration: 1.2,
-              ease: 'power2.inOut',
-              onComplete: () => setIsBookClosed(false),
-            });
-          },
-        },
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, [isBookClosed]);
-
-  // Flip page animation
-  const flipPage = (direction) => {
-    if (isFlipping || (direction === 1 && currentPage >= pages.length - 1) || (direction === -1 && currentPage <= 0)) {
-      return;
-    }
-
-    setIsFlipping(true);
-    const currentPageEl = pagesRef.current[currentPage];
-
-    gsap.timeline()
-      .to(currentPageEl, {
-        rotationY: direction === 1 ? -180 : 0,
-        duration: 0.8,
-        ease: 'power2.inOut',
-      }, 0)
-      .to(currentPageEl.querySelector('.page-content'), {
-        opacity: 0,
-        duration: 0.3,
-      }, 0)
-      .to(currentPageEl.querySelector('.page-content'), {
-        opacity: 1,
-        duration: 0.3,
-        delay: 0.4,
-      })
-      .call(() => {
-        setCurrentPage(prev => prev + direction);
-        setIsFlipping(false);
-      }, null, 0.4);
-  };
-
-  // Reset animation when filter changes
-  useEffect(() => {
-    setCurrentPage(0);
-    setSelectedImage(null);
-    setIsBookClosed(true);
-  }, [filter]);
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia(query).matches;
+  });
 
   useEffect(() => {
-    if (selectedImage) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'auto';
-    }
-    return () => {
-      document.body.style.overflow = 'auto';
-    };
-  }, [selectedImage]);
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const media = window.matchMedia(query);
+    const listener = (event) => setMatches(event.matches);
+    media.addEventListener('change', listener);
+    return () => media.removeEventListener('change', listener);
+  }, [query]);
 
-  // Entrance animation
-  useEffect(() => {
-    if (isBookClosed) return; // Don't run entrance animation while book is closed
-    
-    const ctx = gsap.context(() => {
-      if (codexRef.current) {
-        gsap.from(codexRef.current, {
-          scrollTrigger: {
-            trigger: codexRef.current,
-            start: 'top 70%',
-            end: 'top 50%',
-            scrub: 1,
-          },
-          y: 80,
-          opacity: 0,
-          scale: 0.9,
-        });
-      }
-    }, sectionRef);
+  return matches;
+}
 
-    return () => ctx.revert();
-  }, [isBookClosed]);
+function formatChapterNumber(num) {
+  return String(num).padStart(2, '0');
+}
+
+function LedgerPlate({ entry, index, totalCount, onSelect }) {
+  const plateNum = index + 1;
 
   return (
-    <section id="gallery" className="gallery" ref={sectionRef}>
-      
-      <div className="gallery-container">
-        <h2 className="section-title" data-reveal="fade-rise">
-          <span className="title-accent">━━━</span>
-          Chronicles of the Belmonts
-          <span className="title-accent">━━━</span>
-        </h2>
-
-        <p className="gallery-intro" data-reveal="fade-rise" style={{ '--reveal-delay': '80ms' }}>
-          A codex of legend, bound in parchment and time
-        </p>
-
-        {/* Filter buttons */}
-        <div className="gallery-filters" data-reveal="fade-rise" style={{ '--reveal-delay': '140ms' }}>
-          {categories.map(category => (
-            <button
-              key={category}
-              className={`filter-btn ${filter === category ? 'active' : ''}`}
-              onClick={() => setFilter(category)}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-
-        {/* Codex Container */}
-        <div className="codex-wrapper">
-          <div className="codex" ref={codexRef} style={{ perspective: '1200px' }}>
-            {/* Book Cover - Initially visible */}
-            {isBookClosed && (
-              <div className="book-cover" ref={bookCoverRef} style={{ transformStyle: 'preserve-3d' }}>
-                <div className="cover-front">
-                  <div className="cover-content">
-                    <h1 className="cover-title">Chronicles of the Belmonts</h1>
-                    <div className="cover-divider"></div>
-                    <p className="cover-subtitle">A Codex of Legend</p>
-                    <p className="cover-hint">Scroll to open</p>
-                  </div>
-                </div>
-                <div className="cover-back"></div>
-              </div>
-            )}
-
-            {/* Book Spine */}
-            <div className="book-spine"></div>
-
-            {/* Pages */}
-            <div className="pages-container">
-              {pages.map((page, index) => (
-                <div
-                  key={index}
-                  ref={el => pagesRef.current[index] = el}
-                  className={`page ${index === currentPage ? 'active' : ''}`}
-                  style={{
-                    display: index === currentPage ? 'flex' : 'none',
-                    transformStyle: 'preserve-3d',
-                  }}
-                >
-                  <div className="page-inner">
-                    {/* Page background (parchment) */}
-                    <div className="page-bg"></div>
-
-                    <div className="page-content">
-                      {/* Left side */}
-                      <div className="page-side left-page">
-                        {page.left && (
-                          <div className="page-entry">
-                            <div
-                              className="entry-image"
-                              onClick={() => setSelectedImage(page.left)}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(e) => e.key === 'Enter' && setSelectedImage(page.left)}
-                            >
-                              <img src={page.left.src} alt={page.left.title} loading="lazy" />
-                              <div className="entry-overlay">
-                                <span className="view-label">View</span>
-                              </div>
-                            </div>
-                            <div className="entry-text">
-                              <h3 className="entry-title">{page.left.title}</h3>
-                              <p className="entry-description">{page.left.description}</p>
-                              <span className="entry-category">{page.left.category}</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Divider */}
-                      <div className="page-divider"></div>
-
-                      {/* Right side */}
-                      <div className="page-side right-page">
-                        {page.right && (
-                          <div className="page-entry">
-                            <div
-                              className="entry-image"
-                              onClick={() => setSelectedImage(page.right)}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(e) => e.key === 'Enter' && setSelectedImage(page.right)}
-                            >
-                              <img src={page.right.src} alt={page.right.title} loading="lazy" />
-                              <div className="entry-overlay">
-                                <span className="view-label">View</span>
-                              </div>
-                            </div>
-                            <div className="entry-text">
-                              <h3 className="entry-title">{page.right.title}</h3>
-                              <p className="entry-description">{page.right.description}</p>
-                              <span className="entry-category">{page.right.category}</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Page number */}
-                    <div className="page-number">
-                      {index * 2 + 1} - {Math.min(index * 2 + 2, filteredImages.length)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Controls */}
-        <div className="codex-controls">
-          <button
-            className={`flip-btn prev ${currentPage === 0 ? 'disabled' : ''}`}
-            onClick={() => flipPage(-1)}
-            disabled={currentPage === 0 || isFlipping}
-            aria-label="Previous page"
-          >
-            <span>❮</span>
-          </button>
-
-          <div className="page-indicator">
-            <span className="current-page">{currentPage + 1}</span>
-            <span className="total-pages">/ {pages.length}</span>
-          </div>
-
-          <button
-            className={`flip-btn next ${currentPage >= pages.length - 1 ? 'disabled' : ''}`}
-            onClick={() => flipPage(1)}
-            disabled={currentPage >= pages.length - 1 || isFlipping}
-            aria-label="Next page"
-          >
-            <span>❯</span>
-          </button>
+    <article
+      className="ledger-plate"
+      style={{ '--plate-delay': `${Math.min(index, 8) * 35}ms` }}
+    >
+      <div
+        className="ledger-plate-frame"
+        onClick={(event) => onSelect(entry, event.currentTarget)}
+        role="button"
+        tabIndex={0}
+        aria-label={`Inspect proof: ${entry.title}`}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect(entry, e.currentTarget);
+          }
+        }}
+      >
+        <span className="photo-corner pc-tl" aria-hidden="true" />
+        <span className="photo-corner pc-tr" aria-hidden="true" />
+        <span className="photo-corner pc-bl" aria-hidden="true" />
+        <span className="photo-corner pc-br" aria-hidden="true" />
+        <img
+          src={entry.src}
+          alt={entry.title}
+          className="ledger-plate-img"
+          loading="lazy"
+          decoding="async"
+        />
+        <div className="ledger-plate-vignette" aria-hidden="true" />
+        <div className="ledger-plate-overlay">
+          <span className="album-view-pill">
+            <Maximize2 size={12} aria-hidden="true" />
+            <span>Inspect</span>
+          </span>
         </div>
       </div>
 
-      {/* Lightbox for detailed view */}
-      {selectedImage && (
-        <div className="codex-lightbox" onClick={() => setSelectedImage(null)}>
+      <div className="ledger-plate-body">
+        <div className="ledger-plate-meta">
+          <span className="ledger-plate-index">
+            {formatChapterNumber(plateNum)} / {formatChapterNumber(totalCount)}
+          </span>
+          <span className="ledger-plate-category">{entry.category}</span>
+        </div>
+
+        <h3 className="ledger-plate-title">{entry.title}</h3>
+        <p className="ledger-plate-caption">{entry.description}</p>
+      </div>
+    </article>
+  );
+}
+
+function BookCoverFace({ onOpen, interactive = true, openButtonRef }) {
+  return (
+    <div className="chronicle-cover-front">
+      {/* Layered antique gold border */}
+      <div className="cover-border-outer" aria-hidden="true" />
+      <div className="cover-border-inner" aria-hidden="true">
+        <span className="cover-corner corner-tl" />
+        <span className="cover-corner corner-tr" />
+        <span className="cover-corner corner-bl" />
+        <span className="cover-corner corner-br" />
+      </div>
+
+      {/* Subtle top celestial line ornament (pointer-events: none) */}
+      <div className="cover-celestial" aria-hidden="true">
+        <span className="celestial-line" />
+        <span className="celestial-star">✦</span>
+        <span className="celestial-ring" />
+        <span className="celestial-star small">✦</span>
+        <span className="celestial-line" />
+      </div>
+
+      {/* Back & Middle Layered Stage: dusty gold BELMONTS behind KNIGHT.png cutout */}
+      <div className="cover-hero-stage">
+        <div className="cover-title-block">
+          <h3 className="cover-title-main">{COVER_TITLE}</h3>
+        </div>
+
+        <p className="cover-tagline">{COVER_TAGLINE}</p>
+
+        {/* Transparent knight cutout: forest strip inside cover, helmet/shoulders pop out above */}
+        <div className="cover-knight-layer" aria-hidden="true">
+          <img
+            src={coverKnightImg}
+            alt=""
+            className="cover-knight-image"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </div>
+
+      {/* Bottom Row: Left-aligned clan lore + right-aligned Open Chronicles button */}
+      <div className="cover-footer-row">
+        <p className="cover-lore">{COVER_LORE}</p>
+
+        {interactive && (
           <button
+            ref={openButtonRef}
+            type="button"
+            className="open-chronicles-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            <BookOpen size={16} aria-hidden="true" />
+            <span>{COVER_CTA}</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Gallery() {
+  // Explicit React open/closed state (defaults to false, never opens on scroll)
+  const [isOpen, setIsOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [stageActive, setStageActive] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [filter, setFilter] = useState('All');
+
+  const isOverlayMounted = isOpen || isClosing;
+
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const coverTriggerRef = useRef(null);
+  const dialogRef = useRef(null);
+  const chronicleCloseButtonRef = useRef(null);
+  const lightboxRef = useRef(null);
+  const lightboxCloseRef = useRef(null);
+  const restoreFocusRef = useRef(null);
+  const lightboxReturnFocusRef = useRef(null);
+  const previousOverlayMountedRef = useRef(false);
+  const previousSelectedImageRef = useRef(null);
+  const scrollContainerRef = useRef(null);
+  const filterBarRef = useRef(null);
+  const filterBtnRefs = useRef({});
+  const transitionTimerRef = useRef(null);
+  const rafRef = useRef(null);
+  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, opacity: 0 });
+
+  const categoryCounts = useMemo(() => {
+    const counts = { All: galleryImages.length };
+    for (const img of galleryImages) {
+      counts[img.category] = (counts[img.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
+
+  const filteredImages = useMemo(() => {
+    if (filter === 'All') return galleryImages;
+    return galleryImages.filter((img) => img.category === filter);
+  }, [filter]);
+
+  const selectedIndex = useMemo(() => {
+    if (!selectedImage) return -1;
+    return filteredImages.findIndex((img) => img.id === selectedImage.id);
+  }, [selectedImage, filteredImages]);
+
+  const stepSelectedImage = useCallback(
+    (delta) => {
+      if (selectedIndex === -1 || filteredImages.length <= 1) return;
+      const nextIdx = (selectedIndex + delta + filteredImages.length) % filteredImages.length;
+      setSelectedImage(filteredImages[nextIdx]);
+    },
+    [selectedIndex, filteredImages]
+  );
+
+  // Measure active filter button for smooth CSS sliding indicator
+  useEffect(() => {
+    if (!isOverlayMounted) return undefined;
+
+    const updateIndicator = () => {
+      const activeBtn = filterBtnRefs.current[filter];
+      if (!activeBtn) {
+        setIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
+        return;
+      }
+      setIndicatorStyle({
+        left: activeBtn.offsetLeft,
+        width: activeBtn.offsetWidth,
+        opacity: 1
+      });
+    };
+
+    updateIndicator();
+    window.addEventListener('resize', updateIndicator);
+    return () => window.removeEventListener('resize', updateIndicator);
+  }, [filter, isOverlayMounted]);
+
+  // Clean up timers on unmount
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  // Lock page scroll when fullscreen book or lightbox is active
+  useEffect(() => {
+    if (isOverlayMounted || selectedImage) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOverlayMounted, selectedImage]);
+
+  useEffect(() => {
+    const wasOverlayMounted = previousOverlayMountedRef.current;
+    const wasSelectedImage = previousSelectedImageRef.current;
+
+    if (!wasOverlayMounted && isOverlayMounted) {
+      chronicleCloseButtonRef.current?.focus();
+    } else if (isOverlayMounted && !wasSelectedImage && selectedImage) {
+      lightboxCloseRef.current?.focus();
+    } else if (isOverlayMounted && wasSelectedImage && !selectedImage) {
+      if (lightboxReturnFocusRef.current?.isConnected) lightboxReturnFocusRef.current.focus();
+      lightboxReturnFocusRef.current = null;
+    } else if (wasOverlayMounted && !isOverlayMounted) {
+      const returnTarget = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (returnTarget?.isConnected) returnTarget.focus();
+    }
+
+    previousOverlayMountedRef.current = isOverlayMounted;
+    previousSelectedImageRef.current = selectedImage;
+  }, [isOverlayMounted, selectedImage]);
+
+  const openBook = useCallback(() => {
+    if (isOpen || isClosing) return;
+    restoreFocusRef.current = coverTriggerRef.current;
+    if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
+    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+
+    setIsOpen(true);
+
+    if (prefersReducedMotion) {
+      setStageActive(true);
+      return;
+    }
+
+    setStageActive(false);
+
+    // Trigger lightweight CSS rotateY(-100deg) + opacity transition on next paint
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = window.requestAnimationFrame(() => {
+        setStageActive(true);
+      });
+    });
+  }, [isOpen, isClosing, prefersReducedMotion]);
+
+  const closeBook = useCallback(() => {
+    if (!isOpen || isClosing) return;
+    if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
+    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+
+    setSelectedImage(null);
+
+    if (prefersReducedMotion) {
+      setStageActive(false);
+      setIsOpen(false);
+      return;
+    }
+
+    setIsClosing(true);
+    setStageActive(false);
+
+    transitionTimerRef.current = window.setTimeout(() => {
+      setIsClosing(false);
+      setIsOpen(false);
+    }, 600);
+  }, [isOpen, isClosing, prefersReducedMotion]);
+
+  const handleFilterChange = (category) => {
+    setFilter(category);
+    setSelectedImage(null);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth'
+      });
+    }
+  };
+
+  const selectProof = (entry, trigger) => {
+    lightboxReturnFocusRef.current = trigger;
+    setSelectedImage(entry);
+  };
+
+  // Keyboard close & proof modal Prev/Next handling while archive is open
+  useEffect(() => {
+    if (!isOverlayMounted) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        if (selectedImage) {
+          setSelectedImage(null);
+        } else {
+          closeBook();
+        }
+      } else if (selectedImage && event.key === 'ArrowRight') {
+        stepSelectedImage(1);
+      } else if (selectedImage && event.key === 'ArrowLeft') {
+        stepSelectedImage(-1);
+      } else if (event.key === 'Tab') {
+        const focusScope = selectedImage ? lightboxRef.current : dialogRef.current;
+        if (!focusScope) return;
+
+        const focusableElements = [...focusScope.querySelectorAll(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        )].filter((element) => element.getClientRects().length > 0);
+        if (focusableElements.length === 0) {
+          event.preventDefault();
+          focusScope.focus();
+          return;
+        }
+
+        const first = focusableElements[0];
+        const last = focusableElements[focusableElements.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !focusScope.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !focusScope.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOverlayMounted, selectedImage, closeBook, stepSelectedImage]);
+
+  return (
+    <section id="gallery" className="gallery">
+      <div className="gallery-ambient-bg" aria-hidden="true" />
+
+      <div className="gallery-stage">
+        <div className="gallery-section-header" data-reveal="fade-rise">
+          <h2 className="section-title">
+            Chronicles of the Belmonts
+          </h2>
+          <p className="gallery-intro">
+            A codex of legend, bound in dark leather, bronze, and time
+          </p>
+        </div>
+
+        {/* Centered Portrait/Landscape Antique Book Cover (opens only via button click) */}
+        <div className="closed-book-presenter">
+          <div className={`closed-book-3d ${isOpen && !isClosing ? 'is-cover-open' : ''}`}>
+            {/* Book Left Spine */}
+            <div className="book-edge-spine" aria-hidden="true">
+              <span className="spine-rib" />
+              <span className="spine-rib" />
+              <span className="spine-rib" />
+              <span className="spine-rib" />
+            </div>
+
+            {/* Layered Right & Bottom Page Edges */}
+            <div className="book-edge-pages-right" aria-hidden="true" />
+            <div className="book-edge-pages-bottom" aria-hidden="true" />
+
+            {/* Backboard shadow depth */}
+            <div className="book-back-board" aria-hidden="true" />
+
+            {/* Front Cover */}
+            <BookCoverFace onOpen={openBook} interactive openButtonRef={coverTriggerRef} />
+          </div>
+          <p className="closed-book-hint">Select “Open Chronicles” to enter the archive</p>
+        </div>
+      </div>
+
+      {/* Fullscreen Animated 3D Archive Book Overlay (unmounted while isOpen === false) */}
+      {isOverlayMounted && (
+        <div
+          ref={dialogRef}
+          className={`chronicle-modal-overlay ${stageActive ? 'is-expanded' : ''} ${
+            isClosing ? 'state-closing' : 'state-open'
+          }`}
+          role="dialog"
+          aria-modal="true"
+          aria-hidden={Boolean(selectedImage)}
+          aria-label="Chronicles of the Belmonts Archive Book"
+            tabIndex={-1}
+          data-lenis-prevent
+        >
+          <div className="chronicle-backdrop" onClick={closeBook} aria-hidden="true" />
+
+          {/* Top Bar: Title, Category Filters, Close Book */}
+          <header className="chronicle-topbar">
+            <div className="chronicle-topbar-title">
+              <span className="topbar-label-main">The Belmonts</span>
+              <span className="topbar-label-divider">·</span>
+              <span className="topbar-label-sub">Ledger of Proofs</span>
+            </div>
+
+            <nav
+              ref={filterBarRef}
+              className="chronicle-filters"
+              aria-label="Filter ledger entries"
+            >
+              <span
+                className="filter-active-indicator"
+                aria-hidden="true"
+                style={{
+                  transform: `translateX(${indicatorStyle.left}px)`,
+                  width: `${indicatorStyle.width}px`,
+                  opacity: indicatorStyle.opacity
+                }}
+              />
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  ref={(el) => {
+                    filterBtnRefs.current[category] = el;
+                  }}
+                  type="button"
+                  className={`chronicle-filter-btn ${filter === category ? 'active' : ''}`}
+                  onClick={() => handleFilterChange(category)}
+                >
+                  <span>{category}</span>
+                  <span className="filter-count">{categoryCounts[category] || 0}</span>
+                </button>
+              ))}
+            </nav>
+
+            <button
+              ref={chronicleCloseButtonRef}
+              type="button"
+              className="chronicle-close-btn"
+              onClick={closeBook}
+              aria-label="Close book and return to cover"
+            >
+              <X size={18} aria-hidden="true" />
+              <span>Close Book</span>
+            </button>
+          </header>
+
+          {/* 3D Book Stage */}
+          <div className="chronicle-book-viewport">
+            <div className={`chronicle-book-shell is-scroll-shell ${stageActive ? 'is-expanded' : ''}`}>
+              {/* Hardcover leather binding behind archive */}
+              <div className="open-book-casing" aria-hidden="true">
+                <div className="open-book-stack left-stack" />
+                <div className="open-book-stack right-stack" />
+              </div>
+
+              {/* Vertically Scrollable Cinematic Archive Interior */}
+              <div
+                ref={scrollContainerRef}
+                className="chronicle-scroll-archive"
+                data-lenis-prevent
+              >
+                <div className="page-surface-texture" aria-hidden="true" />
+
+                <div className="archive-scroll-intro">
+                  <span className="archive-scroll-eyebrow">The Belmonts Archive</span>
+                  <h2 className="archive-scroll-heading">Ledger of Proofs</h2>
+                  <p className="archive-scroll-subtext">
+                    {filteredImages.length} {filteredImages.length === 1 ? 'record' : 'records'} preserved in chronological chronicle
+                  </p>
+                  <div className="archive-scroll-divider" aria-hidden="true">
+                    <span className="info-rule-line" />
+                    <span className="info-rule-glyph">◈</span>
+                    <span className="info-rule-line" />
+                  </div>
+                </div>
+
+                <div className="ledger-grid" key={filter}>
+                  {filteredImages.map((entry, idx) => (
+                    <LedgerPlate
+                      key={entry.id}
+                      entry={entry}
+                      index={idx}
+                      totalCount={filteredImages.length}
+                      onSelect={selectProof}
+                    />
+                  ))}
+                </div>
+
+                {/* Bottom Close Book Control (triggers existing closing animation) */}
+                <footer className="archive-scroll-footer">
+                  <div className="archive-scroll-divider" aria-hidden="true">
+                    <span className="info-rule-line" />
+                    <span className="info-rule-glyph">◈</span>
+                    <span className="info-rule-line" />
+                  </div>
+                  <p className="archive-end-note">End of the Recorded Gatherings</p>
+                  <button
+                    type="button"
+                    className="archive-close-book-btn"
+                    onClick={closeBook}
+                    aria-label="Close book and return to cover"
+                  >
+                    <BookOpen size={16} aria-hidden="true" />
+                    <span>Close Book</span>
+                  </button>
+                </footer>
+              </div>
+
+              {/* Swinging 3D Front Cover (rotates -100deg + fades out over 600ms ease-out) */}
+              {!prefersReducedMotion && (
+                <div
+                  className={`transition-cover-leaf ${stageActive ? 'is-turned' : ''}`}
+                  aria-hidden="true"
+                >
+                  <div className="leaf-face leaf-front">
+                    <BookCoverFace onOpen={openBook} interactive={false} />
+                  </div>
+                  <div className="leaf-face leaf-back">
+                    <div className="inner-cover-marble">
+                      <div className="inner-cover-border" />
+                      <span className="inner-cover-caption">Belmonts Archive</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox for detailed photograph view */}
+      {selectedImage && (
+        <div
+          ref={lightboxRef}
+          className="codex-lightbox"
+          onClick={() => setSelectedImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedImage.title}
+          tabIndex={-1}
+          data-lenis-prevent
+        >
+          <button
+            ref={lightboxCloseRef}
+            type="button"
             className="lightbox-close"
             onClick={() => setSelectedImage(null)}
-            aria-label="Close"
+            aria-label="Close photograph view"
           >
-
-
-
-            
-            ✕
+            <X size={24} />
           </button>
-          <div
-            className="lightbox-content"
-            onClick={e => e.stopPropagation()}
-          >
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
             <div className="lightbox-image-wrapper">
-              <img src={selectedImage.src} alt={selectedImage.title} loading="lazy" />
+              <img
+                src={selectedImage.src}
+                alt={selectedImage.title}
+                decoding="async"
+                className="lightbox-proof-img"
+              />
+              {filteredImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="lightbox-nav-btn prev"
+                    onClick={() => stepSelectedImage(-1)}
+                    aria-label="Previous proof"
+                  >
+                    <ChevronLeft size={22} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="lightbox-nav-btn next"
+                    onClick={() => stepSelectedImage(1)}
+                    aria-label="Next proof"
+                  >
+                    <ChevronRight size={22} aria-hidden="true" />
+                  </button>
+                </>
+              )}
             </div>
             <div className="lightbox-text">
+              <div className="lightbox-meta-row">
+                <span className="lightbox-category">{selectedImage.category}</span>
+                {selectedIndex !== -1 && (
+                  <span className="lightbox-index">
+                    {formatChapterNumber(selectedIndex + 1)} / {formatChapterNumber(filteredImages.length)}
+                  </span>
+                )}
+              </div>
               <h3>{selectedImage.title}</h3>
               <p>{selectedImage.description}</p>
-              <span className="lightbox-category">{selectedImage.category}</span>
             </div>
           </div>
         </div>

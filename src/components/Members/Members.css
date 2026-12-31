@@ -222,33 +222,82 @@
   text-align: center;
   max-width: 900px;
   margin: 0 auto clamp(1.6rem, 2.8vw, 2.2rem);
+  transform: translateY(8px);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 740ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .section-title {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
   font-family: 'Cinzel', serif;
   font-size: clamp(2rem, 5vw, 3rem);
   text-align: center;
-  color: #f0d891;
+  color: transparent;
   margin: 0 0 1rem;
-  letter-spacing: 0.08em;
-  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #e6cf9c 0%, #a88446 100%);
+  background-size: 200% 100%;
+  background-position: 0 50%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: background-position 700ms ease, filter 700ms ease;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.section-title::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.45em -0.9em;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(8, 7, 6, 0.8) 0%, rgba(8, 7, 6, 0.34) 48%, transparent 76%);
+  filter: blur(7px);
+  pointer-events: none;
+}
+
+.section-title:hover {
+  background-position: 100% 50%;
+  filter: drop-shadow(0 0 14px rgba(212, 175, 108, 0.24));
 }
 
 .title-accent {
   color: #b8956a;
   margin: 0 1rem;
+  -webkit-text-fill-color: #b8956a;
 }
 
 .members-intro {
-  font-family: 'Cinzel', serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.55rem, 1.5vw, 1rem);
+  font-family: 'Crimson Text', serif;
   font-size: clamp(1rem, 2vw, 1.2rem);
+  font-style: italic;
   text-align: center;
-  color: #d4c4a8;
+  color: #a8957c;
   max-width: 600px;
   margin: 0 auto;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.members-intro::before,
+.members-intro::after {
+  content: '';
+  flex: 0 1 clamp(1rem, 4vw, 2.8rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(168, 132, 70, 0.62));
+}
+
+.members-intro::after {
+  background: linear-gradient(90deg, rgba(168, 132, 70, 0.62), transparent);
 }
 
 /* Sub-headings — restored original .leaders-title & .members-subtitle styles */
@@ -878,6 +927,17 @@
   .members-panel-stage {
     opacity: 1;
     transform: none;
+  }
+
+  .members-header .section-title {
+    background-position: 0 50%;
+    filter: none;
+    transition: none;
+  }
+
+  .members-header .section-title:hover {
+    background-position: 0 50%;
+    filter: none;
   }
 
   .members-warm-glow,

@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { id: 'members', label: 'Members', href: '#members' },
   { id: 'gatherings', label: 'Gatherings', href: '#gallery' },
   { id: 'history', label: 'History Map', href: '#timeline' },
-  { id: 'archives', label: 'Archives', href: '#treasure-ritual' },
+  { id: 'archives', label: 'Archives', href: '#contact' },
 ];
 
 export default function Hero() {

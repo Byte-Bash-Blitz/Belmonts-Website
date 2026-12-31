@@ -30,7 +30,9 @@ function quizSyncPlugin() {
     if (url && keyToUse && url.startsWith('http')) {
       try {
         return createClient(url, keyToUse);
-      } catch {}
+      } catch {
+        console.warn('Quiz sync Supabase client could not be initialized; local mode remains available.');
+      }
     }
     return null;
   };

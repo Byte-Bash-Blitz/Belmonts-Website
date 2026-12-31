@@ -170,7 +170,11 @@ function PortraitCard({ person, profilePath }) {
 export default function Members() {
   const sectionRef = useRef(null);
   const tabRefs = useRef([]);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => (
+    typeof window === 'undefined' ||
+    typeof IntersectionObserver === 'undefined' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ));
   const [isInView, setIsInView] = useState(false);
   const [activeTab, setActiveTab] = useState(getInitialTab);
 
@@ -193,10 +197,7 @@ export default function Members() {
     if (
       typeof IntersectionObserver === 'undefined' ||
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setIsVisible(true);
-      return undefined;
-    }
+    ) return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {

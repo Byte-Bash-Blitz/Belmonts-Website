@@ -214,9 +214,7 @@ export default function Timeline() {
     <section id="timeline" className="timeline" ref={sectionRef}>
       <div className="timeline-container">
         <h2 className="section-title" data-reveal="fade-rise">
-          <span className="title-accent">━━━</span>
           Constellation of History
-          <span className="title-accent">━━━</span>
         </h2>
 
         <p className="timeline-intro" data-reveal="fade-rise" style={{ '--reveal-delay': '90ms' }}>
@@ -224,7 +222,15 @@ export default function Timeline() {
         </p>
 
         {/* Constellation Map */}
-        <div className="constellation-map" ref={mapRef} style={{ backgroundImage: `url(${mapImage})` }}>
+        <div className="constellation-map" ref={mapRef}>
+          <img
+            src={mapImage}
+            alt=""
+            aria-hidden="true"
+            className="constellation-map-background"
+            loading="lazy"
+            decoding="async"
+          />
           {/* SVG for hand-drawn lines */}
           <svg
             ref={svgRef}
